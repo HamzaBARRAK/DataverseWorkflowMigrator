@@ -1,0 +1,6 @@
+<!-- SYNTHETIC: deliberately not well-formed XML. -->
+<Activity xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities">
+  <mxswa:Workflow>
+    <Sequence DisplayName="UpdateStep1: Broken">
+  </mxswa:Workflow>
+</Activity>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs under both hosts of the shared library: .NET Framework 4.8 (XrmToolBox) and .NET 10 (command-line tools). -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Xrm.Workflow.Core\Xrm.Workflow.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Synthetic XAML (corpus/synthetic) and, once exported, the reference workflows (corpus/reference). -->
+    <None Include="..\..\corpus\**\*.xaml;..\..\corpus\**\*.json" LinkBase="corpus" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

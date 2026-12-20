@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-and-test:
+    # Windows: the XrmToolBox project and the net48 tests need .NET Framework 4.8.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore DataverseWorkflowMigrator.sln
+
+      - name: Build
+        run: dotnet build DataverseWorkflowMigrator.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution DataverseWorkflowMigrator.sln -c Release --no-build

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The only project allowed to reference the Dataverse SDK.
+       net48: SDK assemblies provided by XrmToolBox. net10.0: Dataverse ServiceClient (command-line tools such as tools/DwmLab). -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <RootNamespace>DataverseWorkflowMigrator.Dataverse</RootNamespace>
+    <Description>Reads workflow definitions and execution statistics from Dataverse.</Description>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Microsoft.PowerPlatform.Dataverse.Client" />
+    <PackageReference Include="System.Security.Cryptography.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DataverseWorkflowMigrator.Core\DataverseWorkflowMigrator.Core.csproj" />
+  </ItemGroup>
+</Project>

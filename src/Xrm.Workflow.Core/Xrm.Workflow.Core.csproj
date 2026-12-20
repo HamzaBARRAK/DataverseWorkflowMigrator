@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Neutral workflow reading library (XAML parser and model), shared with Event Pipeline Inspector.
+       No dependency on XrmToolBox, WinForms or the Dataverse SDK (checked by Architecture.Tests). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Xrm.Workflow.Core</RootNamespace>
+    <Description>Reads classic Dataverse workflow definitions (XAML) into a neutral model.</Description>
+  </PropertyGroup>
+</Project>

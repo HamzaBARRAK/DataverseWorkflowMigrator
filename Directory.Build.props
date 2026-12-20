@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Deterministic>true</Deterministic>
+
+    <Authors>Hamza BARRAK</Authors>
+    <Company>Hamza BARRAK</Company>
+    <Product>Dataverse Workflow Migrator</Product>
+    <Copyright>Copyright © 2026 Hamza BARRAK</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/HamzaBARRAK/DataverseWorkflowMigrator</RepositoryUrl>
+    <Version>1.2026.12.20</Version>
+  </PropertyGroup>
+</Project>

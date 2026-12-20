@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks the dependency rules of the specification (section 0.3) on project files, restore results and compiled assemblies. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Build order only: the tests read the outputs of these projects, they do not reference them. -->
+    <ProjectReference Include="..\..\src\Xrm.Workflow.Core\Xrm.Workflow.Core.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\..\src\DataverseWorkflowMigrator.Core\DataverseWorkflowMigrator.Core.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\..\src\DataverseWorkflowMigrator.Dataverse\DataverseWorkflowMigrator.Dataverse.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\..\src\DataverseWorkflowMigrator.XTB\DataverseWorkflowMigrator.XTB.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+</Project>

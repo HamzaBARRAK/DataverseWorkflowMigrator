@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Xunit;
+
+namespace Architecture.Tests
+{
+    /// <summary>
+    /// Dependency rules of the specification (section 0.3): the shared libraries depend neither on WinForms, XrmToolBox
+    /// nor the Dataverse SDK; only the Dataverse project uses the SDK; the plugin ships no third-party assembly.
+    /// </summary>
+    public class DependencyRulesTests
+    {
+        private const string SharedParser = "Xrm.Workflow.Core";
+        private const string Core = "DataverseWorkflowMigrator.Core";
+        private const string Dataverse = "DataverseWorkflowMigrator.Dataverse";
+        private const string Plugin = "DataverseWorkflowMigrator.XTB";
+
+        /// <summary>Package and assembly name prefixes of each forbidden family.</summary>
+        private static readonly Family WinForms = new Family("WinForms / WPF",
+            packages: Array.Empty<string>(),
+            assemblies: new[] { "System.Windows.Forms", "PresentationFramework", "PresentationCore", "WindowsBase" });
+
+        private static readonly Family XrmToolBox = new Family("XrmToolBox",
+            packages: new[] { "XrmToolBox", "MscrmTools." },
+            assemblies: new[] { "XrmToolBox", "McTools." });
+
+        private static readonly Family DataverseSdk = new Family("Dataverse SDK",
+            packages: new[] { "Microsoft.CrmSdk.", "Microsoft.PowerPlatform.Dataverse.", "Microsoft.Xrm." },
+            assemblies: new[] { "Microsoft.Xrm.", "Microsoft.Crm.", "Microsoft.PowerPlatform.Dataverse." });
+
+        /// <summary>
+        /// Direct packages allowed in the shipped projects, with their licence. Adding a dependency means adding it here,
+        /// after checking its licence (MIT, Apache 2.0, BSD; anything else is reported first).
+        /// </summary>
+        private static readonly Dictionary<string, string> AllowedPackages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Newtonsoft.Json"] = "MIT, provided by XrmToolBox",
+            ["XrmToolBoxPackage"] = "MIT, provided by XrmToolBox",
+            ["MscrmTools.Xrm.Connection"] = "MIT, provided by XrmToolBox",
+            ["Microsoft.Web.WebView2"] = "Microsoft licence, provided by XrmToolBox (only to exclude its build assets)",
+            ["Microsoft.CrmSdk.CoreAssemblies"] = "Microsoft SDK licence, provided by XrmToolBox",
+            ["Microsoft.PowerPlatform.Dataverse.Client"] = "Microsoft SDK licence, net10.0 only",
+            ["System.Security.Cryptography.Xml"] = "MIT, security pin for Dataverse.Client",
+        };
+
+        /// <summary>Assemblies the plugin may ship: the libraries of this solution only.</summary>
+        private static readonly string[] ShippedAssemblies =
+        {
+            "DataverseWorkflowMigrator", SharedParser, Core, Dataverse,
+        };
+
+        [Fact]
+        public void Every_source_project_is_covered_by_the_rules()
+        {
+            Assert.Equal(new[] { Core, Dataverse, Plugin, SharedParser }.OrderBy(n => n, StringComparer.Ordinal), Repository.SourceProjectNames());
+        }
+
+        [Theory]
+        [InlineData(SharedParser)]
+        [InlineData(Core)]
+        public void Shared_library_targets_netstandard20_only(string project)
+        {
+            Assert.Equal(new[] { "netstandard2.0" }, Repository.TargetFrameworks(project));
+        }
+
+        [Fact]
+        public void Dataverse_project_targets_xrmtoolbox_and_modern_dotnet()
+        {
+            Assert.Equal(new[] { "net48", "net10.0" }, Repository.TargetFrameworks(Dataverse));
+        }
+
+        [Theory]
+        [InlineData(SharedParser, "")]
+        [InlineData(Core, SharedParser)]
+        [InlineData(Dataverse, Core)]
+        public void Project_references_follow_the_layers(string project, string allowed)
+        {
+            var allowedReferences = allowed.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            Assert.All(Repository.Items(project, "ProjectReference"), reference => Assert.Contains(reference, allowedReferences));
+        }
+
+        [Fact]
+        public void Shared_parser_has_no_package_dependency()
+        {
+            Assert.Empty(Repository.Items(SharedParser, "PackageReference"));
+        }
+
+        [Theory]
+        [InlineData(SharedParser)]
+        [InlineData(Core)]
+        [InlineData(Dataverse)]
+        [InlineData(Plugin)]
+        public void Direct_packages_are_on_the_allowed_list(string project)
+        {
+            Assert.All(Repository.Items(project, "PackageReference"), package => Assert.True(
+                AllowedPackages.ContainsKey(package),
+                $"{project} references {package}, which is not on the allowed list: check its licence and add it to {nameof(AllowedPackages)}."));
+        }
+
+        [Theory]
+        [MemberData(nameof(ForbiddenDependencies))]
+        public void Library_does_not_depend_on_a_forbidden_family(string project, string familyName)
+        {
+            var family = Families.Single(f => f.Name == familyName);
+
+            Assert.False(Repository.Property(project, "UseWindowsForms") && family == WinForms, $"{project} uses WinForms.");
+            Assert.False(Repository.Property(project, "UseWPF") && family == WinForms, $"{project} uses WPF.");
+
+            var references = Repository.Items(project, "Reference");
+            Assert.DoesNotContain(references, family.MatchesAssembly);
+
+            // Direct and transitive packages, every target framework.
+            var packages = Repository.RestoredPackages(project);
+            Assert.DoesNotContain(packages, family.MatchesPackage);
+
+            foreach (var targetFramework in Repository.TargetFrameworks(project))
+            {
+                var compiled = Repository.CompiledReferences(project, targetFramework);
+                Assert.DoesNotContain(compiled, family.MatchesAssembly);
+            }
+        }
+
+        public static TheoryData<string, string> ForbiddenDependencies() => new TheoryData<string, string>
+        {
+            { SharedParser, WinForms.Name },
+            { SharedParser, XrmToolBox.Name },
+            { SharedParser, DataverseSdk.Name },
+            { Core, WinForms.Name },
+            { Core, XrmToolBox.Name },
+            { Core, DataverseSdk.Name },
+            { Dataverse, WinForms.Name },
+            { Dataverse, XrmToolBox.Name },
+        };
+
+        [Fact]
+        public void Plugin_ships_only_the_libraries_of_this_solution()
+        {
+            var output = Repository.OutputDirectory(Plugin, "net48");
+            Assert.True(Directory.Exists(output), $"{output} not found: build the solution ({Repository.Configuration}) first.");
+
+            var assemblies = Directory.GetFiles(output, "*.*", SearchOption.AllDirectories)
+                .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                .Select(path => Path.GetRelativePath(output, path))
+                .ToList();
+
+            Assert.All(assemblies, file => Assert.Contains(Path.GetFileNameWithoutExtension(file), ShippedAssemblies));
+        }
+
+        [Fact]
+        public void Repository_contains_no_out_of_scope_feature_folder()
+        {
+            // C# plug-in generation and guided cutover are out of the scope of this tool (specification, "Out of scope").
+            var outOfScope = new[] { "CSharp", "Cutover" };
+            var found = Directory.GetDirectories(Repository.SourceDirectory, "*", SearchOption.AllDirectories)
+                .Where(path => !path.Contains(Path.DirectorySeparatorChar + "obj") && !path.Contains(Path.DirectorySeparatorChar + "bin"))
+                .Where(path => outOfScope.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase));
+
+            Assert.Empty(found);
+        }
+
+        private static IEnumerable<Family> Families => new[] { WinForms, XrmToolBox, DataverseSdk };
+
+        private sealed class Family
+        {
+            private readonly string[] packages;
+            private readonly string[] assemblies;
+
+            public Family(string name, string[] packages, string[] assemblies)
+            {
+                Name = name;
+                this.packages = packages;
+                this.assemblies = assemblies;
+            }
+
+            public string Name { get; }
+
+            public bool MatchesPackage(string package) => packages.Any(prefix => package.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+
+            public bool MatchesAssembly(string assembly) => assemblies.Any(prefix => assembly.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+}

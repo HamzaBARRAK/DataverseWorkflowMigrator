@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Audit, flow generation and gap report. Host independent and without the Dataverse SDK:
+       Dataverse is reached only through the abstractions of this library (checked by Architecture.Tests). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>DataverseWorkflowMigrator.Core</RootNamespace>
+    <Description>Audits classic Dataverse workflows and converts them to Power Automate cloud flows.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Xrm.Workflow.Core\Xrm.Workflow.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- XrmToolBox host: screens only, no business logic. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Library</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>DataverseWorkflowMigrator.XTB</RootNamespace>
+    <AssemblyName>DataverseWorkflowMigrator</AssemblyName>
+    <GenerateResourceUsePreserializedResources>false</GenerateResourceUsePreserializedResources>
+    <!-- Every NuGet package used here (and its dependencies) is provided by XrmToolBox: none is copied next to the plugin.
+         Only the libraries of this solution are shipped (checked by Architecture.Tests). -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Provided by XrmToolBox at run time: compile only, never copied next to the plugin. -->
+    <PackageReference Include="XrmToolBoxPackage">
+      <ExcludeAssets>runtime</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="MscrmTools.Xrm.Connection">
+      <ExcludeAssets>runtime</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Web.WebView2">
+      <ExcludeAssets>runtime;native;build;buildTransitive</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies">
+      <ExcludeAssets>runtime</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Newtonsoft.Json">
+      <ExcludeAssets>runtime</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DataverseWorkflowMigrator.Core\DataverseWorkflowMigrator.Core.csproj" />
+    <ProjectReference Include="..\DataverseWorkflowMigrator.Dataverse\DataverseWorkflowMigrator.Dataverse.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.ComponentModel.Composition" />
+  </ItemGroup>
+</Project>

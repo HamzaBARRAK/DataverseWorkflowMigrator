@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs under both hosts of the core library: .NET Framework 4.8 (XrmToolBox) and .NET 10 (command-line tools). -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <!-- Tests only: checks that the homemade xlsx writer produces valid Office Open XML. -->
+    <PackageReference Include="DocumentFormat.OpenXml" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.IO.Compression" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DataverseWorkflowMigrator.Core\DataverseWorkflowMigrator.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\corpus\**\*.xaml;..\..\corpus\**\*.json" LinkBase="corpus" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
