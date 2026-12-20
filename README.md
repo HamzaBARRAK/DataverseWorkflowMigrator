@@ -31,6 +31,7 @@ The tool is **read-only**: it only sends read requests to Dataverse. Nothing is 
 - [Converting a workflow](#converting-a-workflow)
 - [How each step is converted](#how-each-step-is-converted)
 - [The gap report](#the-gap-report)
+- [Solution, publisher and connection reference](#solution-publisher-and-connection-reference)
 - [Importing and turning on the flow](#importing-and-turning-on-the-flow)
 - [Language](#language)
 - [Security and privacy](#security-and-privacy)
@@ -354,15 +355,49 @@ Every flow comes with a gap report, shown in the Conversion tab and saved as Mar
 
 The report is written in the language of the screens, English or French.
 
+## Solution, publisher and connection reference
+
+The zip produced by **Save solution zip…** is a standard **unmanaged** Dataverse solution. Its content is set in the **Settings** panel of the Conversion tab:
+
+| In the zip | Comes from | Default |
+| --- | --- | --- |
+| Solution unique name | *Solution unique name* | `DWMConvertedFlows` |
+| Solution display name | *Solution display name* | `Converted flows (Dataverse Workflow Migrator)` |
+| Solution version | Fixed | `1.0.0.0` |
+| Publisher unique name **and** customization prefix | *Publisher prefix* | `dwm` |
+| Publisher display name, option value prefix | Fixed | `Dataverse Workflow Migrator`, `10724` |
+| Connection reference (one for all the flows) | *Connection reference (logical name)* | `dwm_sharedcommondataserviceforapps` |
+| Cloud flows | One per converted workflow, plus its child flows | Named `[DWM] <workflow name>`, delivered **off** |
+
+Rules to know:
+
+- **The connection reference must start with the publisher prefix and an underscore** (`dwm_…`). If you change the prefix, change the connection reference too; the tool refuses to write a zip that breaks this rule.
+- **The publisher is matched by its unique name.** The tool uses the prefix as the unique name of the publisher. On the first import Dataverse creates that publisher; on the next imports it reuses it.
+- **Using your company publisher.** If your publisher's unique name is the same as its prefix (for example `contoso` / `contoso`), set *Publisher prefix* to `contoso` and the connection reference to `contoso_sharedcommondataserviceforapps`. If they differ (for example unique name `contoso`, prefix `con`), keep the default `dwm` publisher and move the flows afterwards: in your own solution, **Add existing › Automation › Cloud flow**, then select the `[DWM]` flows (and **Add existing › More › Connection reference** for the connection reference).
+- **Several conversions, one solution.** Every zip with the same solution unique name adds its flows to that solution: you can convert workflows one by one and gather them in `DWMConvertedFlows`. Importing a zip never removes the flows imported before.
+- **Converting again.** A flow keeps the id derived from its workflow, so importing a new zip of the same workflow **updates** the flow instead of creating a second one (the tool asks for a confirmation first).
+- **Flow names.** Change *Flow name prefix* (default `[DWM] `) to name the flows after your conventions; leave it empty to keep the exact workflow names.
+
 ## Importing and turning on the flow
 
-1. In [Power Apps](https://make.powerapps.com), open **Solutions › Import solution** and select the zip.
-2. Bind the connection reference to a Dataverse connection (create one if needed).
-3. Open the flow from the solution. Handle each action of the gap report: *Manual step* actions, partial steps, Custom APIs to create.
-4. Test the flow on a development environment with the suggested tests.
-5. Turn the flow on and **deactivate the original workflow** — never both at once, or the process runs twice.
+1. In [Power Apps](https://make.powerapps.com), select the **development** environment, open **Solutions › Import solution**, browse to the zip and click **Next**.
+2. On the **Connections** page, select a Dataverse connection for the connection reference (or create one with **New connection**), then **Import**. The import takes a few seconds; the solution then appears in the list.
+3. Open the solution and the flow. Handle each action of the gap report: *Manual step* actions, partial steps, Custom APIs to create, child flows to import first.
+4. **Turn on** the flow and run the **suggested tests** of the gap report, next to the original workflow deactivated.
+5. When the flow behaves like the workflow, **deactivate the original workflow** for good — never keep both active, or the process runs twice.
 
-The flows are delivered **off**. A flow generated again from the same workflow keeps its id: importing the new zip updates the flow.
+The flows are delivered **off**: nothing runs until you turn them on. If the connection reference was not bound during the import, open it in the solution (**Connection references**) and select a connection.
+
+### Moving the flows to test and production
+
+The generated solution is meant for a development environment. To deploy the converted flows:
+
+1. In the development environment, add the flows to the solution you deploy with (or use `DWMConvertedFlows`), and remove the original workflows from that solution if they are in it.
+2. **Export** the solution as **managed**, after **Publish all customizations**.
+3. **Import** it in the test, then the production environment. Dataverse asks for a connection for the connection reference in each environment (or takes it from a deployment settings file in a pipeline).
+4. Turn the flows on, and deactivate the original workflows in the same environment.
+
+Power Platform pipelines and the Power Platform CLI (`pac solution export` / `pac solution import`) work with this solution like with any other one.
 
 ## Language
 
@@ -415,7 +450,7 @@ Read its notes in the gap report: each note says what to check or complete in th
 A Compose action placed exactly where the original step was, with its description. The flow stays valid and the gap is visible in the designer: replace the Compose with the actions you need.
 
 **The import fails because of the connection reference.**
-The logical name of the connection reference must start with the prefix of the publisher of the solution (`dwm_` by default). Change both in the settings, or keep the defaults.
+The logical name of the connection reference must start with the prefix of the publisher of the solution (`dwm_` by default). Change both in the settings, or keep the defaults. See [Solution, publisher and connection reference](#solution-publisher-and-connection-reference).
 
 **Turning the flow on fails with "MissingAdequateQuotaPolicy".**
 The owner of the flow has no licence that covers the Premium Dataverse connector. Assign Power Automate Premium (or a licence that includes it) and try again.
