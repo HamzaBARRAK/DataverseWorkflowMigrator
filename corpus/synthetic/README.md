@@ -2,9 +2,9 @@
 
 **Every file in this folder is synthetic.** None was exported from a Dataverse environment and none comes from a customer.
 
-They were written by hand following the structure of XAML produced by the classic workflow designer. They are used **only** by the parser tests (`tests/Xrm.Workflow.Core.Tests`) to cover combinations, nesting, edge cases and the `5.0.0.0` assembly versions. They are never imported into an environment.
+They were written by hand following the structure of XAML produced by the classic workflow designer. They are used **only** by the tests (`tests/DataverseWorkflowMigrator.Core.Tests`; the parser tests are in the [XrmWorkflowCore](https://github.com/HamzaBARRAK/XrmWorkflowCore) repository, with the same files) to cover combinations, nesting, edge cases and the `5.0.0.0` assembly versions. They are never imported into an environment.
 
-Their structure follows the XAML of Microsoft workflows read in a trial environment (see `docs/xaml-activities.md`).
+Their structure follows the XAML of Microsoft workflows read in a trial environment (see [docs/xaml-activities.md](https://github.com/HamzaBARRAK/XrmWorkflowCore/blob/main/docs/xaml-activities.md) in the XrmWorkflowCore repository).
 
 | File | Covers |
 | --- | --- |

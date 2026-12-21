@@ -117,12 +117,11 @@ Download the package from [NuGet](https://www.nuget.org/packages/HamzaBarrak.Xrm
 
 ```text
 Plugins\DataverseWorkflowMigrator.dll
-Plugins\DataverseWorkflowMigrator\Xrm.Workflow.Core.dll
-Plugins\DataverseWorkflowMigrator\DataverseWorkflowMigrator.Core.dll
-Plugins\DataverseWorkflowMigrator\DataverseWorkflowMigrator.Dataverse.dll
 ```
 
-Restart XrmToolBox: tools are discovered at start-up. The tool ships no third-party library: the Dataverse SDK and Newtonsoft.Json come with XrmToolBox.
+Restart XrmToolBox: tools are discovered at start-up. The tool is a single file: its own libraries are merged into it. It ships no third-party library: the Dataverse SDK and Newtonsoft.Json come with XrmToolBox.
+
+Version 1.2026.12.20 installed its libraries in a `Plugins\DataverseWorkflowMigrator` sub-folder; later versions no longer use it, and it can be deleted.
 
 ## Requirements and permissions
 
@@ -468,12 +467,10 @@ No. The tool only reads. You import the solution yourself.
 
 ```text
 src/
-  Xrm.Workflow.Core/                     netstandard2.0   XAML parser and neutral workflow model (no SDK)
   DataverseWorkflowMigrator.Core/        netstandard2.0   audit, flow generator, gap report, Excel writer (no SDK)
   DataverseWorkflowMigrator.Dataverse/   net48 + net10.0  read-only Dataverse access (the only project using the SDK)
   DataverseWorkflowMigrator.XTB/         net48            XrmToolBox screens only
 tests/
-  Xrm.Workflow.Core.Tests/               net48 + net10.0  parser tests on the synthetic corpus
   DataverseWorkflowMigrator.Core.Tests/  net48 + net10.0  audit, generator, gap report, Excel export
   DataverseWorkflowMigrator.Dataverse.Tests/              Dataverse layer against a fake read-only service
   Architecture.Tests/                                     dependency rules, nothing third-party shipped
@@ -481,19 +478,21 @@ tools/DwmLab/                            net10.0          reference environment 
 corpus/synthetic/                                         synthetic workflow XAML used by the tests
 samples/WMRef.Activities/                                 synthetic custom workflow activity
 build/                                                    local deploy, NuGet package (nuspec, icon)
-docs/                                                     images, XAML activity notes, reference workflows guide
+docs/                                                     images, reference workflows guide
 ```
 
 | Project | Role |
 | --- | --- |
-| `Xrm.Workflow.Core` | Reads the XAML of the classic designer into steps, conditions and values. Unknown activities become unknown steps, never an error. |
+| `HamzaBarrak.Xrm.Workflow.Core` (NuGet) | Reads the XAML of the classic designer into steps, conditions and values. Unknown activities become unknown steps, never an error. Shared with other tools, in its own repository: [XrmWorkflowCore](https://github.com/HamzaBARRAK/XrmWorkflowCore). Fixed version in `Directory.Packages.props`. |
 | `DataverseWorkflowMigrator.Core` | Complexity score, recommendation, run history model, flow generator (Logic Apps definition, child flows, solution package), gap report in English and French, Excel writer. |
 | `DataverseWorkflowMigrator.Dataverse` | Reads workflows, system jobs (aggregate FetchXML), solutions, cloud flows and table metadata. Read requests only. |
 | `DataverseWorkflowMigrator.XTB` | The XrmToolBox tool: toolbar, Audit and Conversion tabs, score settings, translations. |
 
 The core libraries target .NET Standard 2.0 and have no dependency on the Dataverse SDK or on WinForms: the same code runs inside XrmToolBox (.NET Framework 4.8) and in command-line tools (.NET 10). `Architecture.Tests` enforces these rules and checks that the plugin ships no third-party assembly.
 
-The specification of the tool is in [Dataverse Workflow Migrator – XrmToolBox Plugin Specification](Dataverse%20Workflow%20Migrator%20%E2%80%93%20XrmToolBox%20Plugin%20Specification.md); the XAML shapes read by the parser, and where each was confirmed, are listed in [docs/xaml-activities.md](docs/xaml-activities.md).
+The plugin is shipped as **one file**. After the build, the `MergeLibraries` target of the plugin project merges `DataverseWorkflowMigrator.Core`, `DataverseWorkflowMigrator.Dataverse` and the `Xrm.Workflow.Core` package into `DataverseWorkflowMigrator.dll` with [ILRepack](https://github.com/gluck/il-repack) (Apache 2.0, build tool only), in `bin\Release\net48\Merged\`. Merged, the types of `Xrm.Workflow.Core` belong to the plugin assembly, so another XrmToolBox tool can load another version of the library in the same process without any conflict.
+
+The specification of the tool is in [Dataverse Workflow Migrator – XrmToolBox Plugin Specification](Dataverse%20Workflow%20Migrator%20%E2%80%93%20XrmToolBox%20Plugin%20Specification.md); the XAML shapes read by the parser, and where each was confirmed, are listed in [docs/xaml-activities.md](https://github.com/HamzaBARRAK/XrmWorkflowCore/blob/main/docs/xaml-activities.md) of the XrmWorkflowCore repository.
 
 ## Building from source
 

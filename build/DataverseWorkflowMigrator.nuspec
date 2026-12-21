@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Package for the XrmToolBox Tool Library: the plugin in lib\net48\Plugins, its own libraries in lib\net48\Plugins\DataverseWorkflowMigrator.
+  Package for the XrmToolBox Tool Library: one file in lib\net48\Plugins, the plugin with its libraries merged into it
+  (MergeLibraries target of the plugin project).
   Built by build/Pack.ps1 (paths relative to the repository root), which passes $version$ from Directory.Build.props.
 -->
 <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
@@ -28,10 +29,7 @@
     </dependencies>
   </metadata>
   <files>
-    <file src="src\DataverseWorkflowMigrator.XTB\bin\Release\net48\DataverseWorkflowMigrator.dll" target="lib\net48\Plugins" />
-    <file src="src\DataverseWorkflowMigrator.XTB\bin\Release\net48\Xrm.Workflow.Core.dll" target="lib\net48\Plugins\DataverseWorkflowMigrator" />
-    <file src="src\DataverseWorkflowMigrator.XTB\bin\Release\net48\DataverseWorkflowMigrator.Core.dll" target="lib\net48\Plugins\DataverseWorkflowMigrator" />
-    <file src="src\DataverseWorkflowMigrator.XTB\bin\Release\net48\DataverseWorkflowMigrator.Dataverse.dll" target="lib\net48\Plugins\DataverseWorkflowMigrator" />
+    <file src="src\DataverseWorkflowMigrator.XTB\bin\Release\net48\Merged\DataverseWorkflowMigrator.dll" target="lib\net48\Plugins" />
     <file src="build\icon.png" target="images" />
     <file src="docs\nuget-readme.md" target="docs\README.md" />
   </files>

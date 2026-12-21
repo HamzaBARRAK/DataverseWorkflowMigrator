@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The tool is a single file: `DataverseWorkflowMigrator.dll` with its libraries merged into it (ILRepack, at build time).
+  No more `Plugins\DataverseWorkflowMigrator` sub-folder, and no possible version conflict with the libraries of other
+  XrmToolBox tools.
+- The workflow XAML parser moved to its own repository, [XrmWorkflowCore](https://github.com/HamzaBARRAK/XrmWorkflowCore),
+  and is used as the NuGet package `HamzaBarrak.Xrm.Workflow.Core` at a fixed version.
+
 ## 1.2026.12.20
 
 First public version.

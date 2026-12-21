@@ -8,8 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Xrm.Workflow.Core\Xrm.Workflow.Core.csproj" />
+    <PackageReference Include="HamzaBarrak.Xrm.Workflow.Core" />
   </ItemGroup>
 </Project>

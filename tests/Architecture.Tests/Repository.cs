@@ -65,6 +65,42 @@ namespace Architecture.Tests
         public static string OutputDirectory(string project, string targetFramework) =>
             Path.Combine(SourceDirectory, project, "bin", Configuration, targetFramework);
 
+        /// <summary>Version of a package in Directory.Packages.props (central package management).</summary>
+        public static string? CentralPackageVersion(string package) =>
+            XDocument.Load(Path.Combine(Root, "Directory.Packages.props")).Descendants()
+                .Where(e => e.Name.LocalName == "PackageVersion" && (string?)e.Attribute("Include") == package)
+                .Select(e => (string?)e.Attribute("Version"))
+                .SingleOrDefault();
+
+        /// <summary>Folder of the plugin DLL with its libraries merged into it (MergeLibraries target).</summary>
+        public static string MergedDirectory(string project) => Path.Combine(OutputDirectory(project, "net48"), "Merged");
+
+        /// <summary>Names of the assemblies referenced by the merged plugin DLL.</summary>
+        public static IReadOnlyList<string> MergedReferences(string project) =>
+            ReadMerged(project, metadata => metadata.AssemblyReferences
+                .Select(handle => metadata.GetString(metadata.GetAssemblyReference(handle).Name))
+                .ToList());
+
+        /// <summary>Top-level types of the merged plugin DLL: namespace, name and visibility.</summary>
+        public static IReadOnlyList<(string Namespace, string Name, bool IsPublic)> MergedTypes(string project) =>
+            ReadMerged(project, metadata => metadata.TypeDefinitions
+                .Select(handle => metadata.GetTypeDefinition(handle))
+                .Where(type => type.GetDeclaringType().IsNil)
+                .Select(type => (metadata.GetString(type.Namespace), metadata.GetString(type.Name),
+                    (type.Attributes & TypeAttributes.VisibilityMask) == TypeAttributes.Public))
+                .ToList());
+
+        private static T ReadMerged<T>(string project, Func<MetadataReader, T> read)
+        {
+            var path = Path.Combine(MergedDirectory(project), "DataverseWorkflowMigrator.dll");
+            if (!File.Exists(path))
+                throw new InvalidOperationException($"{path} not found: build the solution ({Configuration}) before running the architecture tests.");
+
+            using var stream = File.OpenRead(path);
+            using var pe = new PEReader(stream);
+            return read(pe.GetMetadataReader());
+        }
+
         /// <summary>Names of the assemblies referenced by the compiled assembly (read from metadata, the assembly is not loaded).</summary>
         public static IReadOnlyList<string> CompiledReferences(string project, string targetFramework, string? assemblyName = null)
         {

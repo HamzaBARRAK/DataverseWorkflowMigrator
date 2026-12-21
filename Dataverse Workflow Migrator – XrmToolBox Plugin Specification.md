@@ -45,16 +45,16 @@ The score is used to estimate the effort, never to block a conversion. Only a te
 1. **Core independent of XrmToolBox.** XAML parser, neutral model, complexity analysis, translators and gap report live in libraries with no reference to XrmToolBox or WinForms. XrmToolBox is only a host, called through interfaces (for example `IConnectionProvider` for the Dataverse connection, `IHostUi` for notifications and dialogs).
 2. **`netstandard2.0` target** for the shared libraries: loaded by XrmToolBox (.NET Framework 4.8) and by .NET 10 hosts (tools, tests).
 3. **Isolated user interface** in the XrmToolBox project: no business logic in the screens.
-4. **Parser shared with Pipeline Inspector**: reading workflows (XAML, triggers) is a common library (`Xrm.Workflow.Core`). If Pipeline Inspector already contains workflow reading code, extract it into this library instead of duplicating it.
+4. **Shared parser**: reading workflows (XAML, triggers) is a common library, `Xrm.Workflow.Core`, shared with other tools. It has its own public repository ([XrmWorkflowCore](https://github.com/HamzaBARRAK/XrmWorkflowCore), MIT) and is consumed as the NuGet package `HamzaBarrak.Xrm.Workflow.Core`, at a fixed version.
 5. **Read-only**: the tool neither creates nor modifies anything in the environment (file mode produces a solution zip that the user imports).
 6. **Core without the Dataverse SDK.** `DataverseWorkflowMigrator.Core` never exposes `IOrganizationService`: it has its own abstractions (for example `IWorkflowSource`, which returns plain objects: definition, XAML, triggers, run statistics), implemented in `DataverseWorkflowMigrator.Dataverse`. `IConnectionProvider` and `IHostUi` stay on the host side. An architecture test checks that no shared library references WinForms, XrmToolBox or the Dataverse SDK (except the Dataverse project).
-7. **Dependencies.** Only open-source libraries under permissive licences (MIT, Apache 2.0, BSD); any other licence is flagged before it is added. Newtonsoft.Json and the Dataverse SDK are the ones shipped with XrmToolBox, never embedded. Any embedded dependency goes into a subfolder of the plugin (Tool Library rule). The Excel export goes through an interface (`IAuditExporter`); the first implementation is a home-made xlsx writer with no dependency. DocumentFormat.OpenXml (MIT) is allowed only in the test projects (to validate the produced xlsx files), never in the plugin.
+7. **Dependencies.** Only open-source libraries under permissive licences (MIT, Apache 2.0, BSD); any other licence is flagged before it is added. Newtonsoft.Json and the Dataverse SDK are the ones shipped with XrmToolBox, never embedded. The plugin is shipped as one file: its own libraries and `Xrm.Workflow.Core` are merged into the plugin DLL at build time (ILRepack, Apache 2.0, build tool only), so no other tool can load a conflicting version of them. The Excel export goes through an interface (`IAuditExporter`); the first implementation is a home-made xlsx writer with no dependency. DocumentFormat.OpenXml (MIT) is allowed only in the test projects (to validate the produced xlsx files), never in the plugin.
 
 ### 0.4 Code organisation
 
-A single public repository, `dataverse-workflow-migrator` (MIT), contains: `Xrm.Workflow.Core` (parser, model), `DataverseWorkflowMigrator.Core` (audit, all step translators to flows, gap report), `DataverseWorkflowMigrator.Dataverse` (Dataverse access), the XrmToolBox tool, the corpus tool (`tools/DwmLab`), the tests and the synthetic corpus.
+A public repository, `dataverse-workflow-migrator` (MIT), contains: `DataverseWorkflowMigrator.Core` (audit, all step translators to flows, gap report), `DataverseWorkflowMigrator.Dataverse` (Dataverse access), the XrmToolBox tool, the corpus tool (`tools/DwmLab`), the tests and the synthetic corpus.
 
-The shared libraries may later be published as NuGet packages, so that other tools (such as Pipeline Inspector) reference them instead of copying them.
+The shared parser is published as a NuGet package (`HamzaBarrak.Xrm.Workflow.Core`), so that other tools reference it instead of copying it.
 
 ### 0.5 Architecture diagram
 
@@ -62,7 +62,7 @@ The shared libraries may later be published as NuGet packages, so that other too
 Dataverse (workflow.xaml, metadata)
         │
         ▼
-XamlParser (Xrm.Workflow.Core, shared with Pipeline Inspector)
+XamlParser (Xrm.Workflow.Core NuGet package, shared with other tools)
         │
         ▼
 WorkflowModel (trigger, steps, values) ── neutral model
@@ -172,7 +172,7 @@ Everything starts from the workflow table: the xaml column holds the full defini
 - Step (abstract) with CreateStep, UpdateStep, AssignStep, SetStateStep, SendEmailStep, ConditionStep (branches), WaitStep, ChildWorkflowStep, StopStep, CustomActivityStep, UnknownStep.
 - ValueExpression: literal, value of the current record, value of a related record (through a lookup), execution date and time, operation (addition, add days…).
 
-The exact names of the activities and operators in the XAML (CreateEntity, UpdateEntity, SetEntityProperty, EvaluateExpression, ConditionSequence, ConditionBranch…) are to be confirmed and completed on a sample of real exported workflows (see `docs/xaml-activities.md`). Any unknown activity produces an UnknownStep that goes to the gap report, never a blocking error.
+The exact names of the activities and operators in the XAML (CreateEntity, UpdateEntity, SetEntityProperty, EvaluateExpression, ConditionSequence, ConditionBranch…) are to be confirmed and completed on a sample of real exported workflows (see `docs/xaml-activities.md` in the XrmWorkflowCore repository). Any unknown activity produces an UnknownStep that goes to the gap report, never a blocking error.
 
 ## Step mapping table
 
@@ -342,16 +342,13 @@ The core is a three-stage compiler: read the XAML, build a neutral model, genera
 
 Diagram: see section 0.5 (a single neutral model feeds the audit and the flow generation).
 
-The parser and the model live in a library shared with Pipeline Inspector; only the generators are specific to Dataverse Workflow Migrator.
+The parser and the model live in a library shared with other tools (`Xrm.Workflow.Core`); only the generators are specific to Dataverse Workflow Migrator.
 
 **Solution structure (public repository `dataverse-workflow-migrator`).**
 
 ```text
 DataverseWorkflowMigrator.sln
 ├─ src/
-│  ├─ Xrm.Workflow.Core/                     netstandard2.0, shared with Pipeline Inspector (NuGet, later)
-│  │  ├─ Parsing/   XamlParser, ActivityMap (XAML activity name → Step type)
-│  │  └─ Model/     WorkflowModel, Step and subclasses, ValueExpression
 │  ├─ DataverseWorkflowMigrator.Core/        netstandard2.0, no Dataverse SDK
 │  │  ├─ Abstractions/  IWorkflowSource (plain objects: definition, XAML, triggers, statistics)
 │  │  ├─ Audit/     ComplexityAnalyzer, ScoreSettings
@@ -366,7 +363,6 @@ DataverseWorkflowMigrator.sln
 ├─ samples/
 │  └─ WMRef.Activities/                      synthetic custom workflow activity (MIT)
 ├─ tests/
-│  ├─ Xrm.Workflow.Core.Tests/               net48 + net10.0
 │  ├─ DataverseWorkflowMigrator.Core.Tests/  net48 + net10.0, golden files (XAML → expected JSON)
 │  ├─ DataverseWorkflowMigrator.Dataverse.Tests/  net48 + net10.0
 │  └─ Architecture.Tests/                    dependency rules (section 0.3)

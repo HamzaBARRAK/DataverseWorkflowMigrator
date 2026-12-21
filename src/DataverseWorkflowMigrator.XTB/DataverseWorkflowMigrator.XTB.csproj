@@ -33,6 +33,12 @@
       <ExcludeAssets>runtime</ExcludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!-- Build tool (tools\ILRepack.exe), see the MergeLibraries target. -->
+    <PackageReference Include="ILRepack">
+      <ExcludeAssets>all</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+      <GeneratePathProperty>true</GeneratePathProperty>
+    </PackageReference>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DataverseWorkflowMigrator.Core\DataverseWorkflowMigrator.Core.csproj" />
@@ -41,4 +47,33 @@
   <ItemGroup>
     <Reference Include="System.ComponentModel.Composition" />
   </ItemGroup>
+
+  <!--
+    The plugin is shipped as one file: the libraries of this solution and the Xrm.Workflow.Core package are merged into
+    DataverseWorkflowMigrator.dll, written to bin\<configuration>\net48\Merged\ (the file packed and deployed).
+    Xrm.Workflow.Core is shared with other tools: once merged, its types belong to this assembly, so they can never clash with
+    another version loaded by another tool in the same XrmToolBox process. It is also internalized, except the model types
+    used by the public API of DataverseWorkflowMigrator.Core. The types of DataverseWorkflowMigrator.Core stay public: the
+    tool settings (ScoreSettings) are saved with XmlSerializer, which needs public types.
+  -->
+  <Target Name="ResolveMergedLibraries">
+    <ItemGroup>
+      <MergedLibrary Include="$(TargetDir)DataverseWorkflowMigrator.Core.dll;$(TargetDir)DataverseWorkflowMigrator.Dataverse.dll" />
+      <!-- Package assembly: compile reference only, not copied to the output folder (CopyLocalLockFileAssemblies). -->
+      <MergedLibrary Include="@(ReferencePath)" Condition="'%(Filename)' == 'Xrm.Workflow.Core'" />
+    </ItemGroup>
+    <Error Condition="@(MergedLibrary->Count()) != 3" Text="Libraries to merge not found: @(MergedLibrary)" />
+  </Target>
+  <Target Name="MergeLibraries" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="ResolveMergedLibraries"
+          Inputs="$(TargetPath);@(MergedLibrary)" Outputs="$(TargetDir)Merged\$(TargetFileName)">
+    <PropertyGroup>
+      <MergedDirectory>$(TargetDir)Merged\</MergedDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- Ends with "\." rather than "\": a backslash before a closing quote would escape it on the command line. -->
+      <MergeSearchDirectory Include="@(ReferencePath->'%(RootDir)%(Directory).'->Distinct())" />
+    </ItemGroup>
+    <MakeDir Directories="$(MergedDirectory)" />
+    <Exec Command="&quot;$(PkgILRepack)\tools\ILRepack.exe&quot; /internalizeassembly:Xrm.Workflow.Core /parallel @(MergeSearchDirectory->'&quot;/lib:%(Identity)&quot;', ' ') &quot;/out:$(MergedDirectory)$(TargetFileName)&quot; &quot;$(TargetPath)&quot; @(MergedLibrary->'&quot;%(FullPath)&quot;', ' ')" />
+  </Target>
 </Project>

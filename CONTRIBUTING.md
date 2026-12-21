@@ -34,8 +34,10 @@ reference workflows, their conversion and import. See the README.
 ## Pull requests
 
 - One topic per pull request, with tests: the parser, the audit and the flow generator are tested without Dataverse.
-- A new XAML shape comes with a synthetic file in `corpus/synthetic` (written by hand, never exported from a customer
-  environment) and a parser test.
+- The XAML parser is the `HamzaBarrak.Xrm.Workflow.Core` package: a new XAML shape is added in its repository,
+  [XrmWorkflowCore](https://github.com/HamzaBARRAK/XrmWorkflowCore), with a synthetic file and a parser test; this tool
+  then takes the new version (fixed version in `Directory.Packages.props`) with a synthetic file in `corpus/synthetic`
+  and a conversion test.
 - Every sentence written in a gap report needs its French translation in `src/DataverseWorkflowMigrator.Core/Gaps/GapText.cs`;
   a test checks it on the whole synthetic corpus. Screen texts go in `src/DataverseWorkflowMigrator.XTB/Localization/L.cs`.
 - The tool stays read-only: the Dataverse project only sends read requests, and a test fails on any write.

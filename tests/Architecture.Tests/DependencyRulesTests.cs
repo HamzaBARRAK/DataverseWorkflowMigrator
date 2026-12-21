@@ -7,12 +7,13 @@ using Xunit;
 namespace Architecture.Tests
 {
     /// <summary>
-    /// Dependency rules of the specification (section 0.3): the shared libraries depend neither on WinForms, XrmToolBox
-    /// nor the Dataverse SDK; only the Dataverse project uses the SDK; the plugin ships no third-party assembly.
+    /// Dependency rules of the specification (section 0.3): the libraries depend neither on WinForms, XrmToolBox nor the
+    /// Dataverse SDK; only the Dataverse project uses the SDK; the plugin ships one file, with its libraries merged into it.
     /// </summary>
     public class DependencyRulesTests
     {
         private const string SharedParser = "Xrm.Workflow.Core";
+        private const string SharedParserPackage = "HamzaBarrak.Xrm.Workflow.Core";
         private const string Core = "DataverseWorkflowMigrator.Core";
         private const string Dataverse = "DataverseWorkflowMigrator.Dataverse";
         private const string Plugin = "DataverseWorkflowMigrator.XTB";
@@ -43,26 +44,23 @@ namespace Architecture.Tests
             ["Microsoft.CrmSdk.CoreAssemblies"] = "Microsoft SDK licence, provided by XrmToolBox",
             ["Microsoft.PowerPlatform.Dataverse.Client"] = "Microsoft SDK licence, net10.0 only",
             ["System.Security.Cryptography.Xml"] = "MIT, security pin for Dataverse.Client",
+            [SharedParserPackage] = "MIT, workflow XAML parser shared with other tools, merged into the plugin",
+            ["ILRepack"] = "Apache 2.0, build tool only, never shipped",
         };
 
-        /// <summary>Assemblies the plugin may ship: the libraries of this solution only.</summary>
-        private static readonly string[] ShippedAssemblies =
-        {
-            "DataverseWorkflowMigrator", SharedParser, Core, Dataverse,
-        };
+        /// <summary>Libraries merged into the plugin DLL (MergeLibraries target).</summary>
+        private static readonly string[] MergedAssemblies = { SharedParser, Core, Dataverse };
 
         [Fact]
         public void Every_source_project_is_covered_by_the_rules()
         {
-            Assert.Equal(new[] { Core, Dataverse, Plugin, SharedParser }.OrderBy(n => n, StringComparer.Ordinal), Repository.SourceProjectNames());
+            Assert.Equal(new[] { Core, Dataverse, Plugin }.OrderBy(n => n, StringComparer.Ordinal), Repository.SourceProjectNames());
         }
 
-        [Theory]
-        [InlineData(SharedParser)]
-        [InlineData(Core)]
-        public void Shared_library_targets_netstandard20_only(string project)
+        [Fact]
+        public void Core_library_targets_netstandard20_only()
         {
-            Assert.Equal(new[] { "netstandard2.0" }, Repository.TargetFrameworks(project));
+            Assert.Equal(new[] { "netstandard2.0" }, Repository.TargetFrameworks(Core));
         }
 
         [Fact]
@@ -72,8 +70,7 @@ namespace Architecture.Tests
         }
 
         [Theory]
-        [InlineData(SharedParser, "")]
-        [InlineData(Core, SharedParser)]
+        [InlineData(Core, "")]
         [InlineData(Dataverse, Core)]
         public void Project_references_follow_the_layers(string project, string allowed)
         {
@@ -82,13 +79,13 @@ namespace Architecture.Tests
         }
 
         [Fact]
-        public void Shared_parser_has_no_package_dependency()
+        public void Shared_parser_package_has_a_fixed_version()
         {
-            Assert.Empty(Repository.Items(SharedParser, "PackageReference"));
+            // A new version of the shared parser is taken on purpose, after running the tests: never a floating range.
+            Assert.Matches(@"^\[[^,\]]+\]$", Repository.CentralPackageVersion(SharedParserPackage) ?? string.Empty);
         }
 
         [Theory]
-        [InlineData(SharedParser)]
         [InlineData(Core)]
         [InlineData(Dataverse)]
         [InlineData(Plugin)]
@@ -124,9 +121,6 @@ namespace Architecture.Tests
 
         public static TheoryData<string, string> ForbiddenDependencies() => new TheoryData<string, string>
         {
-            { SharedParser, WinForms.Name },
-            { SharedParser, XrmToolBox.Name },
-            { SharedParser, DataverseSdk.Name },
             { Core, WinForms.Name },
             { Core, XrmToolBox.Name },
             { Core, DataverseSdk.Name },
@@ -135,17 +129,44 @@ namespace Architecture.Tests
         };
 
         [Fact]
-        public void Plugin_ships_only_the_libraries_of_this_solution()
+        public void Plugin_is_shipped_as_one_file()
         {
-            var output = Repository.OutputDirectory(Plugin, "net48");
-            Assert.True(Directory.Exists(output), $"{output} not found: build the solution ({Repository.Configuration}) first.");
+            var merged = Repository.MergedDirectory(Plugin);
+            Assert.True(Directory.Exists(merged), $"{merged} not found: build the solution ({Repository.Configuration}) first.");
 
-            var assemblies = Directory.GetFiles(output, "*.*", SearchOption.AllDirectories)
+            var assemblies = Directory.GetFiles(merged, "*.*", SearchOption.AllDirectories)
                 .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                .Select(path => Path.GetRelativePath(output, path))
-                .ToList();
+                .Select(path => Path.GetRelativePath(merged, path));
 
-            Assert.All(assemblies, file => Assert.Contains(Path.GetFileNameWithoutExtension(file), ShippedAssemblies));
+            Assert.Equal(new[] { "DataverseWorkflowMigrator.dll" }, assemblies);
+        }
+
+        [Fact]
+        public void Merged_plugin_references_no_library_of_its_own()
+        {
+            var references = Repository.MergedReferences(Plugin);
+
+            Assert.DoesNotContain(references, reference => MergedAssemblies.Contains(reference));
+        }
+
+        [Fact]
+        public void Shared_parser_is_merged_and_internal_in_the_plugin()
+        {
+            // Another tool may load another version of Xrm.Workflow.Core in the same XrmToolBox process. Merged, its types belong
+            // to the plugin assembly and cannot clash with it. The model types used by the public API of
+            // DataverseWorkflowMigrator.Core (Step, WorkflowModel...) stay public; the parser itself is internal.
+            var types = Repository.MergedTypes(Plugin);
+
+            Assert.Contains(types, t => t.Namespace == "Xrm.Workflow.Core.Parsing" && t.Name == "WorkflowXamlParser" && !t.IsPublic);
+        }
+
+        [Fact]
+        public void Saved_settings_types_stay_public_in_the_merged_plugin()
+        {
+            // The tool settings are saved by XrmToolBox with XmlSerializer, which needs public types.
+            var types = Repository.MergedTypes(Plugin);
+
+            Assert.Contains(types, t => t.Namespace == "DataverseWorkflowMigrator.Core.Audit" && t.Name == "ScoreSettings" && t.IsPublic);
         }
 
         [Fact]
