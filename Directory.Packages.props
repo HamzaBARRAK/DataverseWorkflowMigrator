@@ -23,7 +23,7 @@
 
     <!-- Workflow XAML parser and model (MIT, https://github.com/HamzaBARRAK/XrmWorkflowCore). Fixed version: a new version
          is taken on purpose, after running the tests. Merged into the plugin DLL, never shipped as a separate file. -->
-    <PackageVersion Include="HamzaBarrak.Xrm.Workflow.Core" Version="[1.0.0]" />
+    <PackageVersion Include="HamzaBarrak.Xrm.Workflow.Core" Version="[1.2026.12.21]" />
 
     <!-- Build tool only: merges the libraries of this solution into the plugin DLL (Apache 2.0). Never shipped. -->
     <PackageVersion Include="ILRepack" Version="2.0.48" />
