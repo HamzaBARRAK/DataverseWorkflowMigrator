@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2026.12.21
 
 - The tool is a single file: `DataverseWorkflowMigrator.dll` with its libraries merged into it (ILRepack, at build time).
   No more `Plugins\DataverseWorkflowMigrator` sub-folder, and no possible version conflict with the libraries of other
