@@ -297,17 +297,21 @@ namespace DataverseWorkflowMigrator.Core.Flow
                             ["inputs"] = new JObject { ["until"] = new JObject { ["timestamp"] = until == null ? "DWM: set the date" : "@{" + until + "}" } },
                         };
                         action = Add(scope, "Delay_until", delay, step);
+                        if (wait.OtherBranches.Count > 0) issues.Add(ParallelBranchesNote(wait));
                         if (issues.Count > 0 && support == StepSupport.Automatic) support = StepSupport.Partial;
                         Record(step, support, issues, action);
                         foreach (var child in wait.Steps) Translate(child, scope);
+                        OtherWaitBranches(wait, scope);
                         return;
                     }
                     case WaitStep wait when !wait.IsTimeout && wait.Condition != null:
                     {
                         action = WaitCondition(wait, scope, issues);
+                        if (wait.OtherBranches.Count > 0) issues.Add(ParallelBranchesNote(wait));
                         if (issues.Count > 0 && support == StepSupport.Automatic) support = StepSupport.Partial;
                         Record(step, support, issues, action);
                         foreach (var child in wait.Steps) Translate(child, scope);
+                        OtherWaitBranches(wait, scope);
                         return;
                     }
                     case CustomActivityStep custom:
@@ -594,6 +598,26 @@ namespace DataverseWorkflowMigrator.Core.Flow
                 var entity = field.Record.Entity ?? (field.Record.Kind == RecordKind.Primary ? _model.PrimaryEntity : null);
                 var table = entity == null ? null : Table(entity);
                 return table != null && string.Equals(table.PrimaryIdAttribute, field.Attribute, StringComparison.OrdinalIgnoreCase);
+            }
+
+            private static string ParallelBranchesNote(WaitStep wait) =>
+                "The parallel branches of the wait are not converted (" + wait.OtherBranches.Count + "): the flow only waits for the first branch.";
+
+            /// <summary>
+            /// Parallel branches of a wait, after the first: the flow only waits for the first branch, so each other branch is a
+            /// Manual step and each of its steps is reported as not converted.
+            /// </summary>
+            private void OtherWaitBranches(WaitStep wait, Scope scope)
+            {
+                for (var i = 0; i < wait.OtherBranches.Count; i++)
+                {
+                    var branch = wait.OtherBranches[i];
+                    var number = (i + 2).ToString(CultureInfo.InvariantCulture);
+                    var summary = "Parallel wait branch " + number + " of " + wait.Id + (branch.Condition == null ? string.Empty : " (until " + branch.Condition + ")")
+                        + ": " + (branch.Steps.Count == 0 ? "no step" : string.Join("; ", branch.Steps.Select(s => s.Summary)));
+                    Manual(scope, wait.Id + "_branch_" + number, summary, null, null);
+                    foreach (var child in branch.Steps) RecordSkipped(child, "In a parallel wait branch of " + wait.Id + ": not converted.");
+                }
             }
 
             private string Manual(Scope scope, string id, string summary, Step? step, string? reason)

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2026.12.24
+
+Fix: dates of nested waits, and steps of parallel wait branches (`HamzaBarrak.Xrm.Workflow.Core` 1.2026.12.24).
+
+- A wait until a date column ("2 minutes after created on") whose steps hold another wait was converted with the date of
+  the inner wait ("1 day after now"). Each wait now keeps its own date. Seen on the reference workflow WMREF-11.
+- The steps of a parallel wait branch (a wait with more than one branch) were left out of the flow and of the gap report.
+  The flow still waits for the first branch only; each other branch is now a "Manual step" action, its steps are reported
+  as not converted, and the wait as partly converted.
+
 ## 1.2026.12.23
 
 - The complexity score, level, recommended target and effort now come from the shared analysis of

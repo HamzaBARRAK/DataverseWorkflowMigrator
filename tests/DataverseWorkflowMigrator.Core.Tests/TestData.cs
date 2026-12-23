@@ -13,6 +13,9 @@ namespace DataverseWorkflowMigrator.Core.Tests
         public static string Synthetic(string fileName) =>
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "corpus", "synthetic", fileName));
 
+        public static string Reference(string fileName) =>
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "corpus", "reference", fileName));
+
         public static WorkflowDefinition Definition(
             string name,
             string? xaml,

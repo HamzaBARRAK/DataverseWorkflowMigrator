@@ -15,3 +15,4 @@ Their structure follows the XAML of Microsoft workflows read in a trial environm
 | `syn-05-action-text-add.xaml` | Text joined with `Add`, lookup in `SelectFirstNonNull`, `ConvertCrmXrmTypes`, "Perform action" (`InvokeSdkMessageActivity`) with an output reused in a condition. Structure checked against Microsoft workflows of a trial environment |
 | `syn-06-waits-email-child.xaml` | Wait for a duration, wait until a date column plus an offset, e-mail with a fixed sender and a lookup recipient, child workflow (shapes read in a trial environment) |
 | `syn-07-assign-template.xaml` | Assign record to a fixed user and Send e-mail from a template, in the shape of two workflows made in the designer of a trial environment |
+| `syn-13-wait-several-branches.xaml` | Wait condition with a second branch (update of a related record, update of the primary record), as in XrmWorkflowCore. Shape not yet seen on an environment |

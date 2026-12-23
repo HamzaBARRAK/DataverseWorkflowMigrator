@@ -300,6 +300,40 @@ namespace DataverseWorkflowMigrator.Core.Tests.Flow
         }
 
         [Fact]
+        public void Nested_waits_of_WMREF_11_keep_their_own_dates()
+        {
+            // "Two minutes after creation", whose steps hold "Wait a day": read with the date of the inner wait up to 1.2026.12.23.
+            var definition = TestData.Definition("WMREF-11", TestData.Reference("wmref-11-account-create-timed-waits.xaml"));
+            var flow = new FlowGenerator(new FakeMetadataSource(), new FlowGenerationSettings()).Generate(AuditService.BuildModel(definition));
+            var actions = (JObject)flow.Definition["actions"]!;
+
+            Assert.Equal("@{addToTime(triggerOutputs()?['body/createdon'], 2, 'Minute')}", (string?)actions["Delay_until_WaitStep1"]!["inputs"]!["until"]!["timestamp"]);
+            Assert.Equal("@{addToTime(utcNow(), 1, 'Day')}", (string?)actions["Delay_until_WaitStep4"]!["inputs"]!["until"]!["timestamp"]);
+            Assert.Equal(StepSupport.Automatic, flow.Gaps.Steps.Single(s => s.StepId == "WaitStep1").Support);
+            Assert.Equal(StepSupport.Automatic, flow.Gaps.Steps.Single(s => s.StepId == "WaitStep4").Support);
+        }
+
+        [Fact]
+        public void Steps_of_a_parallel_wait_branch_are_reported_not_lost()
+        {
+            var flow = Generate("syn-13-wait-several-branches.xaml");
+            var actions = (JObject)flow.Definition["actions"]!;
+
+            var wait = flow.Gaps.Steps.Single(s => s.StepId == "ConditionStep1");
+            Assert.Equal(StepSupport.Partial, wait.Support);
+            Assert.Contains(wait.Notes, n => n.Contains("parallel branches of the wait are not converted (1)"));
+
+            // The first branch is converted after the wait; the second is a Manual step, and its step is reported.
+            Assert.NotEqual(StepSupport.NotConverted, flow.Gaps.Steps.Single(s => s.StepId == "Step1").Support);
+            Assert.Contains(actions.Properties(), p => p.Name.StartsWith("Update_contact", StringComparison.Ordinal));
+            var other = flow.Gaps.Steps.Single(s => s.StepId == "Step2");
+            Assert.Equal(StepSupport.NotConverted, other.Support);
+            Assert.Contains("parallel wait branch of ConditionStep1", other.Reason);
+            var manual = (string?)actions.Properties().Single(p => p.Name.StartsWith("Manual_step_ConditionStep1_branch_2", StringComparison.Ordinal)).Value["inputs"];
+            Assert.Contains("Update account (name)", manual);
+        }
+
+        [Fact]
         public void Child_workflow_runs_the_child_flow_derived_from_its_id()
         {
             var flow = Generate("syn-06-waits-email-child.xaml");
