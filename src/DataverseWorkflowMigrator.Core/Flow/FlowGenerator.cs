@@ -613,7 +613,10 @@ namespace DataverseWorkflowMigrator.Core.Flow
                 {
                     var branch = wait.OtherBranches[i];
                     var number = (i + 2).ToString(CultureInfo.InvariantCulture);
-                    var summary = "Parallel wait branch " + number + " of " + wait.Id + (branch.Condition == null ? string.Empty : " (until " + branch.Condition + ")")
+                    // A timeout branch tests a variable of the designer ("WaitTimeoutStep7_condition"), not a column.
+                    var until = branch.Condition is UnknownCondition timeout && timeout.ToString().IndexOf("WaitTimeoutStep", StringComparison.Ordinal) >= 0 ? " (timeout)"
+                        : branch.Condition == null ? string.Empty : " (until " + branch.Condition + ")";
+                    var summary = "Parallel wait branch " + number + " of " + wait.Id + until
                         + ": " + (branch.Steps.Count == 0 ? "no step" : string.Join("; ", branch.Steps.Select(s => s.Summary)));
                     Manual(scope, wait.Id + "_branch_" + number, summary, null, null);
                     foreach (var child in branch.Steps) RecordSkipped(child, "In a parallel wait branch of " + wait.Id + ": not converted.");

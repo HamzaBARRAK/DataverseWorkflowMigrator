@@ -334,6 +334,24 @@ namespace DataverseWorkflowMigrator.Core.Tests.Flow
         }
 
         [Fact]
+        public void A_timeout_branch_of_a_wait_is_named_as_such()
+        {
+            // The shape of the Microsoft contract workflows: wait for a status, or a timeout branch with its own steps.
+            var status = new ComparisonCondition(new FieldValue(RecordReference.Primary("account"), "statecode"), "Equal", new[] { new LiteralValue(LiteralType.OptionSet, "1") });
+            var timeoutStep = new StopStep("StopWorkflowStep8", null, true, null);
+            var wait = new WaitStep("WaitStep4", null, status, new CurrentTimeValue(), Array.Empty<Step>(),
+                new[] { new ConditionBranch(new UnknownCondition("WaitTimeoutStep7_condition"), new Step[] { timeoutStep }) });
+            var model = new WorkflowModel(Guid.Parse("44444444-4444-4444-8444-444444444444"), "Timeout branch", "account", WorkflowMode.Background,
+                WorkflowScope.Organization, WorkflowRunAs.Owner, WorkflowTrigger.FromColumns(true, false, null), new Step[] { wait });
+
+            var flow = new FlowGenerator(new FakeMetadataSource(), new FlowGenerationSettings()).Generate(model);
+
+            var manual = (string?)((JObject)flow.Definition["actions"]!)["Manual_step_WaitStep4_branch_2"]!["inputs"];
+            Assert.Contains("Parallel wait branch 2 of WaitStep4 (timeout): Stop workflow (canceled)", manual);
+            Assert.Equal(StepSupport.NotConverted, flow.Gaps.Steps.Single(s => s.StepId == "StopWorkflowStep8").Support);
+        }
+
+        [Fact]
         public void Child_workflow_runs_the_child_flow_derived_from_its_id()
         {
             var flow = Generate("syn-06-waits-email-child.xaml");

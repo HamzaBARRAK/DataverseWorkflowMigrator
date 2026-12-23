@@ -7,8 +7,11 @@ Fix: dates of nested waits, and steps of parallel wait branches (`HamzaBarrak.Xr
 - A wait until a date column ("2 minutes after created on") whose steps hold another wait was converted with the date of
   the inner wait ("1 day after now"). Each wait now keeps its own date. Seen on the reference workflow WMREF-11.
 - The steps of a parallel wait branch (a wait with more than one branch) were left out of the flow and of the gap report.
-  The flow still waits for the first branch only; each other branch is now a "Manual step" action, its steps are reported
-  as not converted, and the wait as partly converted.
+  The flow still waits for the first branch only; each other branch is now a "Manual step" action (a timeout branch is
+  named "timeout"), its steps are reported as not converted, and the wait as partly converted. The steps of these
+  branches now count in the complexity score, which can raise the level of such workflows: on a trial environment, three
+  Microsoft contract and entitlement workflows with timeout branches holding custom activities go from Medium or Complex
+  to Redesign. No other workflow of that environment changes.
 
 ## 1.2026.12.23
 
