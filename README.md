@@ -453,16 +453,17 @@ The screens and the gap reports exist in English and French. At first use the to
 
 ## What has been verified
 
-Besides 238 unit and architecture tests (parser, audit, flow generator, Excel writer validated with the Open XML SDK, Dataverse layer against a fake service), the tool was validated on a Dynamics 365 Sales trial environment:
+Besides the unit and architecture tests (parser, audit, flow generator, Excel writer validated with the Open XML SDK, Dataverse layer against a fake service), the tool was validated on a Dynamics 365 Sales trial environment:
 
 | Area | Verified |
 | --- | --- |
 | XAML parser | 22 Microsoft workflows made with the designer read with no unknown step; 12 reference workflows written in the designer's shape, accepted and run by Dataverse (create, update, status, conditions, waits, wait condition, e-mail, child workflow, on demand, real-time, stop); 2 workflows made by hand in the classic designer (Assign, Send e-mail from a template). |
 | Run history | Aggregate queries on the system jobs of the environment. |
-| Conversion | 24 converted flows imported into the environment in an unmanaged solution (waits, wait conditions, e-mails and templates, assignment, actions, child flows, custom workflow activities). |
+| Conversion | 24 converted flows imported into the environment in an unmanaged solution (waits, wait conditions, e-mails and templates, assignment, actions, child flows, custom workflow activities); the flows of 1.2026.12.25 of the 14 reference workflows and of 3 Microsoft workflows with parallel wait branches imported again, with their trace. |
+| Flow run | On a development environment with a Power Automate licence: two converted flows (WMREF-01, account created: follow-up task; WMREF-02, phone changed: account updated) turned on and run, with the expected result and one run each (no loop). The trace of the conversion was also checked there after a save in the designer and an export and import of the solution. |
 | XrmToolBox | Manual test in XrmToolBox 1.2026.9.78: audit, run history, flows already converted, Excel export opened in Excel, score settings, conversion of a workflow with its child flow, saved zip and gap report, English and French screens, language kept after a restart. |
 
-Not verified: the run of the imported flows (the trial had no Premium licence to turn them on) and the rendering of an e-mail template by InstantiateTemplate — which is why template e-mails are marked partial.
+Not verified: the run of the other converted flows (only two were run, on a development environment; the trial has no Premium licence to turn flows on) and the rendering of an e-mail template by InstantiateTemplate — which is why template e-mails are marked partial.
 
 ## Known limitations
 

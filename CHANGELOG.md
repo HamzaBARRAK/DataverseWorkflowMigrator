@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2026.12.25
+
+Uses `HamzaBarrak.Xrm.Workflow.Core` 1.2026.12.25 (same code as 1.2026.12.24).
+
 
 - Trace of the conversion in every generated flow, so that other tools can link a flow to its classic workflow: in the
   metadata of the trigger (`metadata.dwm`: workflow id, migrator version, UTC date of the conversion, role `flow` or

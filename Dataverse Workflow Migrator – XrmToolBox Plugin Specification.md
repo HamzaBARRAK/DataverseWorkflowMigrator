@@ -1,8 +1,10 @@
 # Dataverse Workflow Migrator – XrmToolBox Plugin Specification
 
-Author: Hamza BARRAK · Version: 1.7 · Date: 2026-12-24
+Author: Hamza BARRAK · Version: 1.8 · Date: 2026-12-25
 
 ## Version history
+
+- **1.8 (2026-12-25)**: version 1.2026.12.25. Trace of the conversion in every flow (metadata of the trigger and last line of the description), stable flow id documented as a contract, gap report note on flows that update the row that starts them.
 
 - **1.7 (2026-12-24)**: version 1.2026.12.24. Fix: each wait keeps its own date when its steps hold another wait; the steps of a parallel wait branch are reported (a "Manual step" action per branch, its steps not converted) instead of being left out.
 - **1.6 (2026-12-23)**: version 1.2026.12.23. The complexity score, level, recommended target and effort are computed by the shared analysis of `HamzaBarrak.Xrm.Workflow.Core` (`ComplexityAnalyzer`), with the rules, weights and thresholds of this specification; the "Score settings" screen feeds it.
