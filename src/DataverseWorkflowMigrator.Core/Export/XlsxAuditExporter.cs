@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DataverseWorkflowMigrator.Core.Audit;
+using Xrm.Workflow.Core.Analysis;
 
 namespace DataverseWorkflowMigrator.Core.Export
 {
@@ -42,7 +43,7 @@ namespace DataverseWorkflowMigrator.Core.Export
                     definition.ModifiedOn,
                     row.Complexity.Level.ToString(),
                     row.Complexity.Score,
-                    string.Join("; ", row.Complexity.Items.Select(i => i.ToString()).Concat(row.Complexity.RedesignReasons)),
+                    string.Join("; ", row.ScoreLines),
                     stats?.Runs30Days,
                     stats?.Failures30Days,
                     stats?.FailureRate is double rate ? XlsxNumber.Percent(rate) : (object?)null,

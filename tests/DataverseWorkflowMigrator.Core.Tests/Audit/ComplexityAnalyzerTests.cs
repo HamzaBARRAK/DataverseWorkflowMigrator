@@ -1,14 +1,16 @@
 using System.Linq;
 using DataverseWorkflowMigrator.Core.Audit;
+using Xrm.Workflow.Core.Analysis;
 using Xrm.Workflow.Core.Model;
 using Xunit;
 
 namespace DataverseWorkflowMigrator.Core.Tests.Audit
 {
+    /// <summary>The shared analysis of Xrm.Workflow.Core, run with the settings of the tool, keeps the scores of the tool.</summary>
     public class ComplexityAnalyzerTests
     {
         private static ComplexityResult Analyze(string file, WorkflowMode mode = WorkflowMode.Background) =>
-            new ComplexityAnalyzer(new ScoreSettings()).Analyze(AuditService.BuildModel(TestData.Definition(file, TestData.Synthetic(file), mode)));
+            new ComplexityAnalyzer(new ScoreSettings().ToAnalysisSettings()).Analyze(AuditService.BuildModel(TestData.Definition(file, TestData.Synthetic(file), mode)));
 
         [Fact]
         public void Flat_workflow_with_one_related_record_is_simple()
@@ -76,7 +78,23 @@ namespace DataverseWorkflowMigrator.Core.Tests.Audit
             var model = new WorkflowModel(System.Guid.NewGuid(), "n", "account", WorkflowMode.Background, WorkflowScope.User,
                 WorkflowRunAs.Owner, WorkflowTrigger.FromColumns(true, false, null), steps);
 
-            Assert.Equal(expected, new ComplexityAnalyzer(new ScoreSettings()).Analyze(model).Level);
+            Assert.Equal(expected, new ComplexityAnalyzer(new ScoreSettings().ToAnalysisSettings()).Analyze(model).Level);
+        }
+
+        [Fact]
+        public void Every_score_setting_reaches_the_shared_analysis()
+        {
+            // Each setting of the "Score settings" screen gets a distinct value, which must come out under the same name.
+            var settings = new ScoreSettings();
+            var properties = typeof(ScoreSettings).GetProperties().Where(p => p.CanWrite).ToList();
+            for (var i = 0; i < properties.Count; i++)
+                properties[i].SetValue(settings, System.Convert.ChangeType(100 + i, properties[i].PropertyType));
+
+            var shared = settings.ToAnalysisSettings();
+
+            Assert.Equal(typeof(AnalysisSettings).GetProperties().Length, properties.Count);
+            foreach (var property in properties)
+                Assert.Equal(property.GetValue(settings), typeof(AnalysisSettings).GetProperty(property.Name)!.GetValue(shared));
         }
     }
 }

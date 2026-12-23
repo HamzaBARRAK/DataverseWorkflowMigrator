@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Xrm.Workflow.Core.Analysis;
 
 namespace DataverseWorkflowMigrator.Core.Audit
 {
@@ -77,5 +78,30 @@ namespace DataverseWorkflowMigrator.Core.Audit
         public int UnusedAfterDays { get; set; } = 90;
 
         public ScoreSettings Clone() => (ScoreSettings)MemberwiseClone();
+
+        /// <summary>The same values for the shared analysis of Xrm.Workflow.Core.</summary>
+        public AnalysisSettings ToAnalysisSettings() => new AnalysisSettings
+        {
+            AutomaticStep = AutomaticStep,
+            ConditionBranch = ConditionBranch,
+            NestingLevel = NestingLevel,
+            RelatedRecord = RelatedRecord,
+            EmailTemplate = EmailTemplate,
+            WaitTimeout = WaitTimeout,
+            WaitCondition = WaitCondition,
+            ChildWorkflow = ChildWorkflow,
+            CustomActivity = CustomActivity,
+            ActionCall = ActionCall,
+            RealTime = RealTime,
+            UnknownStep = UnknownStep,
+            SimpleMax = SimpleMax,
+            MediumMax = MediumMax,
+            ComplexMax = ComplexMax,
+            SimpleDays = SimpleDays,
+            MediumDays = MediumDays,
+            ComplexDays = ComplexDays,
+            RedesignDays = RedesignDays,
+            UnusedAfterDays = UnusedAfterDays,
+        };
     }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2026.12.23
+
+- The complexity score, level, recommended target and effort now come from the shared analysis of
+  `HamzaBarrak.Xrm.Workflow.Core` 1.2026.12.23 (`ComplexityAnalyzer`), so that every tool using it gives the same
+  verdict. The rules, weights, thresholds and **Score settings** are unchanged, and so are the verdicts: they are checked
+  on the synthetic corpus and on the reference workflows.
+
 ## 1.2026.12.21
 
 - The tool is a single file: `DataverseWorkflowMigrator.dll` with its libraries merged into it (ILRepack, at build time).

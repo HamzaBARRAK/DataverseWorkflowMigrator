@@ -484,7 +484,7 @@ docs/                                                     images, reference work
 | Project | Role |
 | --- | --- |
 | `HamzaBarrak.Xrm.Workflow.Core` (NuGet) | Reads the XAML of the classic designer into steps, conditions and values. Unknown activities become unknown steps, never an error. Shared with other tools, in its own repository: [XrmWorkflowCore](https://github.com/HamzaBARRAK/XrmWorkflowCore). Fixed version in `Directory.Packages.props`. |
-| `DataverseWorkflowMigrator.Core` | Complexity score, recommendation, run history model, flow generator (Logic Apps definition, child flows, solution package), gap report in English and French, Excel writer. |
+| `DataverseWorkflowMigrator.Core` | Audit (complexity score and recommendation from the shared analysis of Xrm.Workflow.Core, with the score settings of the tool), run history model, flow generator (Logic Apps definition, child flows, solution package), gap report in English and French, Excel writer. |
 | `DataverseWorkflowMigrator.Dataverse` | Reads workflows, system jobs (aggregate FetchXML), solutions, cloud flows and table metadata. Read requests only. |
 | `DataverseWorkflowMigrator.XTB` | The XrmToolBox tool: toolbar, Audit and Conversion tabs, score settings, translations. |
 

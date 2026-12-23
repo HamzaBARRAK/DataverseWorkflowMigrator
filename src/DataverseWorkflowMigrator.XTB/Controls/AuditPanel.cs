@@ -7,6 +7,7 @@ using System.Text;
 using System.Windows.Forms;
 using DataverseWorkflowMigrator.Core.Audit;
 using DataverseWorkflowMigrator.XTB.Localization;
+using Xrm.Workflow.Core.Analysis;
 using Xrm.Workflow.Core.Model;
 
 namespace DataverseWorkflowMigrator.XTB.Controls
@@ -243,8 +244,8 @@ namespace DataverseWorkflowMigrator.XTB.Controls
             text.AppendLine(row.Definition.PrimaryEntity + " · " + row.Definition.Trigger + " · " + (row.Definition.OwnerName ?? string.Empty));
             text.AppendLine();
             text.AppendLine(L.F("Details.Score", row.Complexity.Score, L.T("Level." + row.Complexity.Level)));
-            foreach (var item in row.Complexity.Items) text.AppendLine("  " + item);
-            foreach (var reason in row.Complexity.RedesignReasons) text.AppendLine("  ! " + reason);
+            foreach (var item in row.Complexity.Items) text.AppendLine("  " + WorkflowAudit.Describe(item));
+            if (row.Complexity.RedesignMessage != null) text.AppendLine("  ! " + row.Complexity.RedesignMessage);
             text.AppendLine(L.F("Details.Effort", row.EffortDays));
             text.AppendLine();
             text.AppendLine(row.CanConvert ? L.T("Details.Convertible") : L.F("Details.NotConvertible", row.ConversionBlocker));

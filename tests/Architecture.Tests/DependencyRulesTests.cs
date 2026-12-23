@@ -161,6 +161,17 @@ namespace Architecture.Tests
         }
 
         [Fact]
+        public void Audit_uses_the_shared_analysis_and_has_none_of_its_own()
+        {
+            // The score, level and target come from Xrm.Workflow.Core.Analysis, so that every tool gives the same verdict.
+            var types = Repository.MergedTypes(Plugin);
+
+            Assert.Contains(types, t => t.Namespace == "Xrm.Workflow.Core.Analysis" && t.Name == "ComplexityAnalyzer");
+            Assert.DoesNotContain(types, t => t.Namespace == "DataverseWorkflowMigrator.Core.Audit"
+                && (t.Name == "ComplexityAnalyzer" || t.Name == "ComplexityLevel" || t.Name == "RecommendedTarget"));
+        }
+
+        [Fact]
         public void Saved_settings_types_stay_public_in_the_merged_plugin()
         {
             // The tool settings are saved by XrmToolBox with XmlSerializer, which needs public types.

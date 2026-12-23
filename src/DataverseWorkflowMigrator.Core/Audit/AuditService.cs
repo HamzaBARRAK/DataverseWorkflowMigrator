@@ -4,8 +4,8 @@ using System.Linq;
 using System.Threading;
 using DataverseWorkflowMigrator.Core.Abstractions;
 using DataverseWorkflowMigrator.Core.Flow;
+using Xrm.Workflow.Core.Analysis;
 using Xrm.Workflow.Core.Model;
-using Xrm.Workflow.Core.Parsing;
 
 namespace DataverseWorkflowMigrator.Core.Audit
 {
@@ -13,14 +13,12 @@ namespace DataverseWorkflowMigrator.Core.Audit
     public sealed class AuditService
     {
         private readonly IWorkflowSource _source;
-        private readonly ScoreSettings _settings;
         private readonly ComplexityAnalyzer _analyzer;
 
         public AuditService(IWorkflowSource source, ScoreSettings settings)
         {
             _source = source;
-            _settings = settings;
-            _analyzer = new ComplexityAnalyzer(settings);
+            _analyzer = new ComplexityAnalyzer(settings.ToAnalysisSettings());
         }
 
         /// <param name="progress">Receives a short status text; called from the calling thread.</param>
@@ -58,25 +56,32 @@ namespace DataverseWorkflowMigrator.Core.Audit
         public WorkflowAudit Audit(WorkflowDefinition definition, IReadOnlyDictionary<Guid, ExecutionStatistics>? statistics)
         {
             var model = BuildModel(definition);
-            var complexity = _analyzer.Analyze(model);
 
             ExecutionStatistics? stats = null;
             if (statistics != null && definition.Mode == WorkflowMode.Background)
                 stats = statistics.TryGetValue(definition.Id, out var found) ? found : new ExecutionStatistics();
 
-            var target = Target(definition, complexity, stats);
-            return new WorkflowAudit(definition, model, complexity, stats, target, Effort(complexity.Level), ConversionBlocker(definition, model));
+            var assessment = _analyzer.Assess(model, Usage(definition, stats));
+            return new WorkflowAudit(definition, model, assessment.Complexity, stats, assessment.Target, assessment.EffortDays, ConversionBlocker(definition, model));
         }
+
+        /// <summary>
+        /// Run history for the shared analysis: unknown without statistics, purged when completed jobs are deleted, truncated
+        /// when a count hit the platform limit. Only a complete history with no run proposes deactivation.
+        /// </summary>
+        public static WorkflowUsage Usage(WorkflowDefinition definition, ExecutionStatistics? stats) =>
+            stats == null ? WorkflowUsage.Unknown
+            : definition.DeletesCompletedJobs ? WorkflowUsage.Purged(definition.IsActivated, stats.Runs90Days)
+            : stats.Truncated ? WorkflowUsage.Truncated(definition.IsActivated, stats.Runs90Days)
+            : WorkflowUsage.Known(definition.IsActivated, stats.Runs90Days);
 
         /// <summary>The flow converted from a workflow (its own flow, else its child-flow copy), when it exists in the environment.</summary>
         public static CloudFlowInfo? ConvertedFlow(Guid workflowId, IReadOnlyDictionary<Guid, CloudFlowInfo> flows) =>
             flows.TryGetValue(FlowBundle.FlowId(workflowId, false), out var flow) ? flow
             : flows.TryGetValue(FlowBundle.FlowId(workflowId, true), out var child) ? child : null;
 
-        public static WorkflowModel BuildModel(WorkflowDefinition definition)
-        {
-            var parsed = WorkflowXamlParser.Parse(definition.Xaml, definition.PrimaryEntity);
-            return new WorkflowModel(
+        public static WorkflowModel BuildModel(WorkflowDefinition definition) =>
+            WorkflowModel.FromXaml(
                 definition.Id,
                 definition.Name,
                 definition.PrimaryEntity,
@@ -84,33 +89,7 @@ namespace DataverseWorkflowMigrator.Core.Audit
                 definition.Scope,
                 definition.RunAs,
                 definition.Trigger,
-                parsed.Steps,
-                parsed.Error);
-        }
-
-        private RecommendedTarget Target(WorkflowDefinition definition, ComplexityResult complexity, ExecutionStatistics? stats)
-        {
-            // No run over the period, with a history we can trust: deactivate rather than migrate.
-            if (definition.IsActivated && definition.Trigger.IsAutomatic && stats != null && !stats.Truncated
-                && !definition.DeletesCompletedJobs && stats.Runs90Days == 0)
-                return RecommendedTarget.Deactivate;
-            if (complexity.Level == ComplexityLevel.Redesign) return RecommendedTarget.Redesign;
-            if (definition.Mode == WorkflowMode.RealTime) return RecommendedTarget.Plugin;
-            if (!definition.Trigger.IsAutomatic && definition.Trigger.AsChildWorkflow) return RecommendedTarget.ChildFlow;
-            if (!definition.Trigger.IsAutomatic && definition.Trigger.OnDemand) return RecommendedTarget.InstantFlow;
-            return RecommendedTarget.CloudFlow;
-        }
-
-        private double Effort(ComplexityLevel level)
-        {
-            switch (level)
-            {
-                case ComplexityLevel.Simple: return _settings.SimpleDays;
-                case ComplexityLevel.Medium: return _settings.MediumDays;
-                case ComplexityLevel.Complex: return _settings.ComplexDays;
-                default: return _settings.RedesignDays;
-            }
-        }
+                definition.Xaml);
 
         /// <summary>
         /// Everything the generator can convert is converted, whatever the score: the score only sizes the work. What cannot

@@ -21,9 +21,9 @@
     <!-- Sample custom workflow activity used by the reference workflows (samples/WMRef.Activities). -->
     <PackageVersion Include="Microsoft.CrmSdk.Workflow" Version="9.0.2.59" />
 
-    <!-- Workflow XAML parser and model (MIT, https://github.com/HamzaBARRAK/XrmWorkflowCore). Fixed version: a new version
+    <!-- Workflow XAML parser, model and complexity analysis (MIT, https://github.com/HamzaBARRAK/XrmWorkflowCore). Fixed version: a new version
          is taken on purpose, after running the tests. Merged into the plugin DLL, never shipped as a separate file. -->
-    <PackageVersion Include="HamzaBarrak.Xrm.Workflow.Core" Version="[1.2026.12.21]" />
+    <PackageVersion Include="HamzaBarrak.Xrm.Workflow.Core" Version="[1.2026.12.23]" />
 
     <!-- Build tool only: merges the libraries of this solution into the plugin DLL (Apache 2.0). Never shipped. -->
     <PackageVersion Include="ILRepack" Version="2.0.48" />

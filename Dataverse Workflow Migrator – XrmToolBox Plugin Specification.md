@@ -1,9 +1,10 @@
 # Dataverse Workflow Migrator – XrmToolBox Plugin Specification
 
-Author: Hamza BARRAK · Version: 1.5 · Date: 2026-12-21
+Author: Hamza BARRAK · Version: 1.6 · Date: 2026-12-23
 
 ## Version history
 
+- **1.6 (2026-12-23)**: version 1.2026.12.23. The complexity score, level, recommended target and effort are computed by the shared analysis of `HamzaBarrak.Xrm.Workflow.Core` (`ComplexityAnalyzer`), with the rules, weights and thresholds of this specification; the "Score settings" screen feeds it.
 - **1.5 (2026-12-21)**: version 1.2026.12.21. The plugin is shipped as one file (its libraries merged into it with ILRepack); the shared parser `Xrm.Workflow.Core` moved to its own repository and NuGet package (`HamzaBarrak.Xrm.Workflow.Core`).
 - **1.4 (2026-12-20)**: first published version (1.2026.12.20). Conversion now covers every step of the classic designer: waits (duration, date plus offset, wait condition through a re-read loop), e-mails (recipients, templates through InstantiateTemplate), actions, child workflows (child flows generated in the same solution), on-demand and child workflows (manual trigger), custom workflow activities (call to a Custom API to be created). The gap report follows the language of the user interface (English or French). Score settings screen. Validated on a Dynamics 365 Sales trial environment: 22 Microsoft workflows read, 12 WMREF reference workflows created, run and converted, 24 flows imported (see "Roadmap, tests, limitations and open questions").
 - **1.3**: the tool converts everything that can be converted, whatever the score (the score is used to estimate the effort, never to block a conversion). Real-time workflows can also be converted to a cloud flow, with a warning. All step translators, including child workflows, on-demand workflows and e-mail templates, are part of the open-source code.

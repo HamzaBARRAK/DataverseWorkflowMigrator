@@ -2,21 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DataverseWorkflowMigrator.Core.Abstractions;
+using Xrm.Workflow.Core.Analysis;
 using Xrm.Workflow.Core.Model;
 
 namespace DataverseWorkflowMigrator.Core.Audit
 {
-    public enum RecommendedTarget
-    {
-        CloudFlow,
-        ChildFlow,
-        InstantFlow,
-        Plugin,
-        Redesign,
-        Deactivate,
-    }
-
-    /// <summary>Audit of one workflow: definition, parsed model, score, execution history and recommendation.</summary>
+    /// <summary>
+    /// Audit of one workflow: definition, parsed model, score, execution history and recommendation. The score, level, target
+    /// and effort come from the shared analysis of Xrm.Workflow.Core, so that every tool gives the same verdict.
+    /// </summary>
     public sealed class WorkflowAudit
     {
         public WorkflowAudit(
@@ -51,6 +45,14 @@ namespace DataverseWorkflowMigrator.Core.Audit
         public string? ConversionBlocker { get; }
 
         public bool CanConvert => ConversionBlocker == null;
+
+        /// <summary>Score breakdown, one line per element found, then why the level is Redesign whatever the score.</summary>
+        public IEnumerable<string> ScoreLines =>
+            Complexity.Items.Select(Describe)
+                .Concat(Complexity.RedesignMessage == null ? Enumerable.Empty<string>() : new[] { Complexity.RedesignMessage });
+
+        /// <summary>One line of the score breakdown: "Custom workflow activities × 2 = 20".</summary>
+        public static string Describe(ScoreItem item) => item.Label + " × " + item.Count + " = " + item.Points;
 
         /// <summary>Execution history known to be incomplete (completed jobs deleted, or counts truncated).</summary>
         public bool HistoryIncomplete => Definition.DeletesCompletedJobs || (Statistics?.Truncated ?? false);

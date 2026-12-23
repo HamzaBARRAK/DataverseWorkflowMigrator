@@ -13,6 +13,6 @@
     <Copyright>Copyright © 2026 Hamza BARRAK</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/HamzaBARRAK/DataverseWorkflowMigrator</RepositoryUrl>
-    <Version>1.2026.12.21</Version>
+    <Version>1.2026.12.23</Version>
   </PropertyGroup>
 </Project>

@@ -3,6 +3,7 @@ using System.Threading;
 using DataverseWorkflowMigrator.Core.Abstractions;
 using DataverseWorkflowMigrator.Core.Audit;
 using DataverseWorkflowMigrator.Core.Flow;
+using Xrm.Workflow.Core.Analysis;
 using Xrm.Workflow.Core.Model;
 using Xunit;
 
@@ -71,6 +72,19 @@ namespace DataverseWorkflowMigrator.Core.Tests.Audit
 
             Assert.Equal(RecommendedTarget.CloudFlow, row.Target);
             Assert.True(row.HistoryIncomplete);
+        }
+
+        [Fact]
+        public void Truncated_history_is_not_trusted_so_no_deactivation()
+        {
+            var definition = TestData.Definition("Truncated", TestData.Synthetic("syn-01-update-create.xaml"));
+            _source.Workflows.Add(definition);
+            _source.Statistics[definition.Id] = new ExecutionStatistics { Truncated = true };
+
+            var row = Run().Workflows[0];
+
+            Assert.Equal(RecommendedTarget.CloudFlow, row.Target);
+            Assert.Equal(UsageStatus.Truncated, AuditService.Usage(definition, row.Statistics).Status);
         }
 
         [Fact]
