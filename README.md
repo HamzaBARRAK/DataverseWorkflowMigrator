@@ -389,8 +389,8 @@ Every flow comes with a gap report, shown in the Conversion tab and saved as Mar
 - **Conversion rate**: steps converted, partial, not converted.
 - **Steps**: every step with its kind, its result, the name of the flow action and the notes (what to check and why).
 - **Behaviour differences**: for example *the workflow was real-time, the flow is asynchronous*, the security context, the 30-day limit of a flow run, the order of execution between flows.
-- **Assumptions**: for example the run-as user, or a related row read by a *Get a row* action that fails when its lookup is empty.
-- **Actions to do**: bind the connection reference, check licences, create a Custom API, import a child flow first, handle every Manual step.
+- **Assumptions**: for example the run-as user, a related row read by a *Get a row* action that fails when its lookup is empty, or why the designer's warning *"may result in an infinite trigger loop"* can be ignored when the flow updates its own row on columns its trigger does not watch.
+- **Actions to do**: bind the connection reference, check licences, create a Custom API, import a child flow first, handle every Manual step, and break a real loop: a flow that updates its own row on a column its trigger watches (or with a trigger that watches every column) would start itself again, where the workflow engine stopped such loops.
 - **Suggested tests**: one per trigger and one per condition branch, plus a comparison of the workflow and the flow on the same data.
 
 The report is written in the language of the screens, English or French.

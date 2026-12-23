@@ -606,6 +606,45 @@ namespace DataverseWorkflowMigrator.Core.Flow
                 return table != null && string.Equals(table.PrimaryIdAttribute, field.Attribute, StringComparison.OrdinalIgnoreCase);
             }
 
+            /// <summary>
+            /// A flow started by the update of a row that updates this row too. It starts itself again only when it writes a column
+            /// its trigger watches (or the trigger watches every column): the workflow engine stopped such loops, a flow does not.
+            /// Otherwise the designer warns all the same ("may result in an infinite trigger loop"), which the report explains.
+            /// </summary>
+            private void AddSelfUpdateNote()
+            {
+                if (_manual || !_model.Trigger.OnUpdate) return;
+                var written = new List<string>();
+                foreach (var step in _model.AllSteps)
+                {
+                    switch (step)
+                    {
+                        case UpdateStep update when update.Record.Kind == RecordKind.Primary:
+                            written.AddRange(update.Assignments.Select(a => a.Attribute));
+                            break;
+                        case AssignStep assign when assign.Record.Kind == RecordKind.Primary:
+                            written.Add("ownerid");
+                            break;
+                        case SetStateStep state when state.Record.Kind == RecordKind.Primary:
+                            written.Add("statecode");
+                            written.Add("statuscode");
+                            break;
+                    }
+                }
+                written = written.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (written.Count == 0) return;
+
+                var watched = _model.Trigger.UpdateAttributes;
+                var looping = watched.Count == 0 ? written : written.Where(c => watched.Contains(c, StringComparer.OrdinalIgnoreCase)).ToList();
+                if (looping.Count > 0)
+                    _gaps.ActionsToDo.Add("Infinite loop: the flow updates the row that starts it, on "
+                        + (watched.Count == 0 ? "a trigger that watches every column" : "a column its trigger watches") + " (" + string.Join(", ", looping)
+                        + "), so each run starts it again; the workflow engine stopped such loops, a flow does not. Before turning it on, add a trigger condition or leave these columns out of the update.");
+                else
+                    _gaps.Assumptions.Add("The flow updates the row that starts it (" + string.Join(", ", written) + "), but no column its trigger watches ("
+                        + string.Join(", ", watched) + "): it does not start itself again. The designer still warns that it \"may result in an infinite trigger loop\"; this warning can be ignored.");
+            }
+
             private static string ParallelBranchesNote(WaitStep wait) =>
                 "The parallel branches of the wait are not converted (" + wait.OtherBranches.Count + "): the flow only waits for the first branch.";
 
@@ -1114,6 +1153,7 @@ namespace DataverseWorkflowMigrator.Core.Flow
                 _gaps.BehaviourDifferences.Add("Order of execution is not guaranteed between several flows or workflows on the same event.");
                 if (_model.Trigger.OnUpdate && _model.Trigger.UpdateAttributes.Count == 0)
                     _gaps.BehaviourDifferences.Add("The workflow started on any column change; the flow does too (no filtering columns): consider adding some.");
+                AddSelfUpdateNote();
 
                 _gaps.Assumptions.Add("Run as: " + RunAsLabel(runAs) + (_owner._settings.RunAs == null ? " (closest to the workflow setting)." : " (chosen)."));
 

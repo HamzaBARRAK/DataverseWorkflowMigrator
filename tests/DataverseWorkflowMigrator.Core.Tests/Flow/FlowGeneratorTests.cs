@@ -334,6 +334,39 @@ namespace DataverseWorkflowMigrator.Core.Tests.Flow
         }
 
         [Fact]
+        public void Update_of_the_triggering_row_on_other_columns_explains_the_designer_warning()
+        {
+            // As WMREF-02, run for real: started by telephone1, it writes other columns and never starts itself again.
+            var gaps = Generate("syn-01-update-create.xaml", WorkflowTrigger.FromColumns(false, false, "telephone1")).Gaps;
+
+            var note = Assert.Single(gaps.Assumptions, a => a.Contains("infinite trigger loop"));
+            Assert.Contains("(description, creditonhold, industrycode)", note);
+            Assert.Contains("(telephone1)", note);
+            Assert.DoesNotContain(gaps.ActionsToDo, a => a.StartsWith("Infinite loop", StringComparison.Ordinal));
+        }
+
+        [Theory]
+        [InlineData("telephone1,creditonhold", "a column its trigger watches (creditonhold)")]
+        [InlineData("", "a trigger that watches every column (description, creditonhold, industrycode)")]
+        public void Update_of_a_watched_column_of_the_triggering_row_is_a_loop_to_fix(string watched, string expected)
+        {
+            var gaps = Generate("syn-01-update-create.xaml", WorkflowTrigger.FromColumns(false, false, watched)).Gaps;
+
+            Assert.Contains(gaps.ActionsToDo, a => a.StartsWith("Infinite loop", StringComparison.Ordinal) && a.Contains(expected));
+            Assert.DoesNotContain(gaps.Assumptions, a => a.Contains("infinite trigger loop"));
+        }
+
+        [Fact]
+        public void Loop_notes_are_translated()
+        {
+            var gaps = Generate("syn-01-update-create.xaml", WorkflowTrigger.FromColumns(false, false, "creditonhold"), new FlowGenerationSettings { Language = "fr" }).Gaps;
+
+            Assert.Contains(GapReportWriter.ToMarkdown(gaps).Split('\n'), l => l.Contains("Boucle infinie : le flow met à jour la ligne qui le déclenche, sur une colonne surveillée par son déclencheur (creditonhold)"));
+            var safe = Generate("syn-01-update-create.xaml", WorkflowTrigger.FromColumns(false, false, "telephone1"), new FlowGenerationSettings { Language = "fr" }).Gaps;
+            Assert.Contains(GapReportWriter.ToMarkdown(safe).Split('\n'), l => l.Contains("il ne se relance pas"));
+        }
+
+        [Fact]
         public void A_timeout_branch_of_a_wait_is_named_as_such()
         {
             // The shape of the Microsoft contract workflows: wait for a status, or a timeout branch with its own steps.

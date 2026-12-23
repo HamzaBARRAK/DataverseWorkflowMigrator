@@ -9,6 +9,10 @@
   per workflow and role: a reconversion updates the trace.
 - The stable flow id (computed from the workflow id and the role) is documented as a contract that will not change, with
   reference values checked by the tests.
+- Gap report: a flow that updates the row that starts it is checked. When it writes a column its trigger watches, or its
+  trigger watches every column, an action to do warns of an infinite loop (the workflow engine stopped such loops, a flow
+  does not). Otherwise an assumption explains that the designer's warning "may result in an infinite trigger loop" can be
+  ignored. Seen on WMREF-02, run on a development environment: one run, no loop.
 
 ## 1.2026.12.24
 

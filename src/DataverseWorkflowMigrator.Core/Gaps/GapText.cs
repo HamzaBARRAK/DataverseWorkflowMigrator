@@ -94,6 +94,15 @@ namespace DataverseWorkflowMigrator.Core.Gaps
                 m => "La branche de délai de l'attente n'est pas convertie : la boucle s'arrête au bout de 30 jours au plus."),
             N(@"The parallel branches of the wait are not converted \((\d+)\): the flow only waits for the first branch\.",
                 m => "Les branches parallèles de l'attente ne sont pas converties (" + m.Groups[1].Value + ") : le flow n'attend que la première branche."),
+            N(@"Infinite loop: the flow updates the row that starts it, on a trigger that watches every column \((.*)\), so each run starts it again; the workflow engine stopped such loops, a flow does not\. Before turning it on, add a trigger condition or leave these columns out of the update\.",
+                m => "Boucle infinie : le flow met à jour la ligne qui le déclenche, avec un déclencheur qui surveille toutes les colonnes (" + m.Groups[1].Value
+                    + "), donc chaque exécution le relance ; le moteur des workflows arrêtait ces boucles, un flow ne le fait pas. Avant de l'activer, ajoutez une condition de déclenchement ou retirez ces colonnes de la mise à jour."),
+            N(@"Infinite loop: the flow updates the row that starts it, on a column its trigger watches \((.*)\), so each run starts it again; the workflow engine stopped such loops, a flow does not\. Before turning it on, add a trigger condition or leave these columns out of the update\.",
+                m => "Boucle infinie : le flow met à jour la ligne qui le déclenche, sur une colonne surveillée par son déclencheur (" + m.Groups[1].Value
+                    + "), donc chaque exécution le relance ; le moteur des workflows arrêtait ces boucles, un flow ne le fait pas. Avant de l'activer, ajoutez une condition de déclenchement ou retirez ces colonnes de la mise à jour."),
+            N(@"The flow updates the row that starts it \((.*)\), but no column its trigger watches \((.*)\): it does not start itself again\. The designer still warns that it ""may result in an infinite trigger loop""; this warning can be ignored\.",
+                m => "Le flow met à jour la ligne qui le déclenche (" + m.Groups[1].Value + "), mais aucune colonne surveillée par son déclencheur (" + m.Groups[2].Value
+                    + ") : il ne se relance pas. Le concepteur affiche quand même l'avertissement « may result in an infinite trigger loop » ; il peut être ignoré."),
             N(@"In a parallel wait branch of (\S+): not converted\.", m => "Dans une branche d'attente parallèle de " + m.Groups[1].Value + " : non convertie."),
             N(@"The row is read every (\d+) minutes, for 30 days at most\.",
                 m => "La ligne est relue toutes les " + m.Groups[1].Value + " minutes, pendant 30 jours au plus."),
