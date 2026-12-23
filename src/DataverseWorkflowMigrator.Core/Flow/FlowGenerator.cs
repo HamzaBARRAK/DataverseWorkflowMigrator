@@ -107,6 +107,12 @@ namespace DataverseWorkflowMigrator.Core.Flow
                     Add(root, "Respond_to_the_calling_flow", response, null, "Ends the run for a parent flow that called this one with \"Run a Child Flow\".");
                 }
 
+                // The trace goes in the metadata of the trigger: the designer drops the metadata of the definition when it saves.
+                var trace = new ConversionTrace(_model.Id, _childCopy ? ConversionTrace.ChildFlowRole : ConversionTrace.FlowRole,
+                    ConversionTrace.CurrentVersion, _owner._settings.ConvertedOn ?? DateTime.UtcNow);
+                var trigger = _manual ? ManualTrigger() : Trigger();
+                trigger["metadata"] = new JObject { [ConversionTrace.MetadataKey] = trace.ToJson() };
+
                 var definition = new JObject
                 {
                     ["$schema"] = "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
@@ -116,7 +122,7 @@ namespace DataverseWorkflowMigrator.Core.Flow
                         ["$connections"] = new JObject { ["defaultValue"] = new JObject(), ["type"] = "Object" },
                         ["$authentication"] = new JObject { ["defaultValue"] = new JObject(), ["type"] = "SecureObject" },
                     },
-                    ["triggers"] = _manual ? new JObject { [ManualTriggerName] = ManualTrigger() } : new JObject { [TriggerName] = Trigger() },
+                    ["triggers"] = new JObject { [_manual ? ManualTriggerName : TriggerName] = trigger },
                     ["actions"] = root.Actions,
                     ["outputs"] = new JObject(),
                 };
@@ -141,7 +147,7 @@ namespace DataverseWorkflowMigrator.Core.Flow
 
                 AddReportSections();
                 var description = "Converted from the classic workflow \"" + _model.Name + "\" (" + _model.Id.ToString("D")
-                    + ") by Dataverse Workflow Migrator. Review the gap report before turning it on.";
+                    + ") by Dataverse Workflow Migrator. Review the gap report before turning it on.\n" + trace.DescriptionLine;
                 return new GeneratedFlow(FlowBundle.FlowId(_model.Id, _childCopy), _flowName, description, clientData, _gaps, _model);
             }
 

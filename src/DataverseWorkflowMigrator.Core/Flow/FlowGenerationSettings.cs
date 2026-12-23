@@ -35,6 +35,9 @@ namespace DataverseWorkflowMigrator.Core.Flow
         /// <summary>Language of the gap report and of the notes written in the flow: "en" (default) or "fr".</summary>
         public string Language { get; set; } = "en";
 
+        /// <summary>Time written in the conversion trace (<see cref="ConversionTrace"/>); null: the time of the generation.</summary>
+        public DateTime? ConvertedOn { get; set; }
+
         public FlowRunAs EffectiveRunAs(WorkflowRunAs workflowRunAs) =>
             RunAs ?? (workflowRunAs == WorkflowRunAs.CallingUser ? FlowRunAs.TriggeringUser : FlowRunAs.FlowOwner);
     }

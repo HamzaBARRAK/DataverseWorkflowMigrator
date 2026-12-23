@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Trace of the conversion in every generated flow, so that other tools can link a flow to its classic workflow: in the
+  metadata of the trigger (`metadata.dwm`: workflow id, migrator version, UTC date of the conversion, role `flow` or
+  `childFlow`; technical ids only) and on the last line of the description (`dwm:source=<id>;role=<role>;version=<version>`,
+  never translated). Checked after a save in the Power Automate designer and an export and import of the solution. One flow
+  per workflow and role: a reconversion updates the trace.
+
 ## 1.2026.12.24
 
 Fix: dates of nested waits, and steps of parallel wait branches (`HamzaBarrak.Xrm.Workflow.Core` 1.2026.12.24).

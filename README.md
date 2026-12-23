@@ -250,6 +250,28 @@ The id of a generated flow is derived from the id of its workflow. When you load
 
 ![Confirmation before converting a workflow again](docs/images/already-converted.png)
 
+### Trace of the conversion
+
+Every generated flow says which workflow it comes from, so that other tools can follow the conversions. The trace holds
+technical ids only, never a name or a value of the environment:
+
+- in the metadata of the trigger, `properties.definition.triggers.<trigger>.metadata.dwm`:
+
+  ```json
+  { "sourceWorkflowId": "<workflow id>", "sourceWorkflowUniqueName": null, "migratorVersion": "<version>",
+    "convertedOn": "<UTC date, ISO 8601>", "role": "flow" }
+  ```
+
+  `role` is `flow` for the flow of the workflow, `childFlow` for the copy of an automatic workflow called by a parent flow;
+- on the last line of the description, in a fixed format that is never translated, under the readable sentence:
+  `dwm:source=<workflow id>;role=<role>;version=<version>`.
+
+There is one flow per workflow and role: converting a workflow again keeps the flow id and updates the trace. The trace
+was checked after a save in the Power Automate designer and after an export and import of the solution. The designer
+removes metadata placed on the definition itself, which is why the trace is on the trigger. Replacing the trigger in the
+designer removes it; the last line of the description remains. A copy made with "Save as" keeps the trace with another
+flow id: only the flow whose id is the one computed from the workflow id and the role is the converted flow.
+
 ## Score settings
 
 **Score settings…** opens the weights of every element, the thresholds of the levels and the indicative effort per level. A loaded audit is scored again as soon as you click **OK**, without reading the environment again. **Default values** restores the values above; a changed value is shown in bold. The settings are saved with the tool settings of XrmToolBox.
