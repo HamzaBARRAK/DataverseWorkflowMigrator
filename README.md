@@ -272,6 +272,25 @@ removes metadata placed on the definition itself, which is why the trace is on t
 designer removes it; the last line of the description remains. A copy made with "Save as" keeps the trace with another
 flow id: only the flow whose id is the one computed from the workflow id and the role is the converted flow.
 
+#### Stable flow id
+
+The id of a generated flow is computed from the id of its workflow and its role. This calculation is a contract: it will
+not change in later versions, so other tools can rely on it.
+
+1. Text: `DataverseWorkflowMigrator/` followed by the workflow id in lower case with hyphens
+   (`00000001-0000-0000-0000-000000000000`), followed by `/child-flow` when the role is `childFlow`.
+2. SHA-1 of this text encoded in UTF-8; keep the first 16 bytes.
+3. Byte 6: `(byte6 & 0x0F) | 0x50` (version 5); byte 8: `(byte8 & 0x3F) | 0x80` (RFC 4122 variant).
+4. Write the 16 bytes as a UUID in their order (RFC 4122 byte order), in lower case.
+
+This is the layout of a UUID version 5 with a text prefix instead of a namespace UUID, so it is not the result of a
+standard "UUID v5 of a name in a namespace" function. Reference values, checked by the tests:
+
+| Workflow id | Role | Flow id |
+|---|---|---|
+| `00000001-0000-0000-0000-000000000000` | `flow` | `7f29e841-794e-5054-bff2-2212456c0ac1` |
+| `00000001-0000-0000-0000-000000000000` | `childFlow` | `14aaaa0d-aa97-5ca5-b84d-187ebd5f0c4e` |
+
 ## Score settings
 
 **Score settings…** opens the weights of every element, the thresholds of the levels and the indicative effort per level. A loaded audit is scored again as soon as you click **OK**, without reading the environment again. **Default values** restores the values above; a changed value is shown in bold. The settings are saved with the tool settings of XrmToolBox.

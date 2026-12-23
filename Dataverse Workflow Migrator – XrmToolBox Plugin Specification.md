@@ -253,7 +253,7 @@ A solution cloud flow is also a record of the workflow table (category 5), whose
 6. Validation of the generated JSON (schema, references between actions, unique names).
 7. Writing of the workflow record (category 5, type 1, clientdata) into the solution, in the disabled state.
 8. Naming: "\[DWM\] " (adjustable prefix) + original name, and a link to the old workflow in the description.
-9. Trace of the conversion, technical ids only: `metadata.dwm` of the trigger (`sourceWorkflowId`, `sourceWorkflowUniqueName` always null, `migratorVersion`, `convertedOn` in UTC, `role` = `flow` or `childFlow`), and the last line of the description `dwm:source=<id>;role=<role>;version=<version>`, never translated. One flow per workflow and role (stable flow id); a reconversion updates the trace. The metadata of the definition is not used: the Power Automate designer drops it when it saves.
+9. Trace of the conversion, technical ids only: `metadata.dwm` of the trigger (`sourceWorkflowId`, `sourceWorkflowUniqueName` always null, `migratorVersion`, `convertedOn` in UTC, `role` = `flow` or `childFlow`), and the last line of the description `dwm:source=<id>;role=<role>;version=<version>`, never translated. One flow per workflow and role (stable flow id); a reconversion updates the trace. The metadata of the definition is not used: the Power Automate designer drops it when it saves. The stable flow id is a frozen contract (README, "Stable flow id"): SHA-1 of `DataverseWorkflowMigrator/<workflow id>` (lower case, hyphens) plus `/child-flow` for `childFlow`, first 16 bytes with the version 5 and RFC 4122 variant bits.
 
 **Skeleton of the generated clientdata (simplified).**
 

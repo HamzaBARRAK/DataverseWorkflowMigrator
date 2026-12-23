@@ -7,6 +7,8 @@
   `childFlow`; technical ids only) and on the last line of the description (`dwm:source=<id>;role=<role>;version=<version>`,
   never translated). Checked after a save in the Power Automate designer and an export and import of the solution. One flow
   per workflow and role: a reconversion updates the trace.
+- The stable flow id (computed from the workflow id and the role) is documented as a contract that will not change, with
+  reference values checked by the tests.
 
 ## 1.2026.12.24
 

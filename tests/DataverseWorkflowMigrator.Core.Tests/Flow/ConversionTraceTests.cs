@@ -99,6 +99,17 @@ namespace DataverseWorkflowMigrator.Core.Tests.Flow
             Assert.Equal(ConversionTrace.ExpectedFlowId(childId, ConversionTrace.FlowRole), own.FlowId);
         }
 
+        [Theory]
+        [InlineData("00000001-0000-0000-0000-000000000000", "flow", "7f29e841-794e-5054-bff2-2212456c0ac1")]
+        [InlineData("00000001-0000-0000-0000-000000000000", "childFlow", "14aaaa0d-aa97-5ca5-b84d-187ebd5f0c4e")]
+        [InlineData("C0312C17-F7B4-3786-C044-147E7A357576", "flow", "b9da3f15-e1e6-5b0d-80ee-168b54088cf5")]
+        public void Stable_flow_id_is_a_frozen_contract(string workflowId, string role, string flowId)
+        {
+            // Computed by a second implementation of the documented algorithm (README, "Stable flow id"): never change these values.
+            Assert.Equal(Guid.Parse(flowId), ConversionTrace.ExpectedFlowId(Guid.Parse(workflowId), role));
+            Assert.Equal(Guid.Parse(flowId), FlowBundle.FlowId(Guid.Parse(workflowId), role == ConversionTrace.ChildFlowRole));
+        }
+
         [Fact]
         public void Manual_trigger_carries_the_trace_too()
         {

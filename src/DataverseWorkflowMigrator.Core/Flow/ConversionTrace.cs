@@ -50,7 +50,10 @@ namespace DataverseWorkflowMigrator.Core.Flow
 
         /// <summary>
         /// The flow id of a workflow and role, as the generator computes it. A flow whose id differs from it is a copy made
-        /// after the conversion ("Save as"), even when it carries the same trace.
+        /// after the conversion ("Save as"), even when it carries the same trace. Frozen contract, documented in the README
+        /// ("Stable flow id"): SHA-1 of the UTF-8 text <c>DataverseWorkflowMigrator/&lt;workflow id&gt;</c> (lower case, with
+        /// hyphens), followed by <c>/child-flow</c> for <see cref="ChildFlowRole"/>; the first 16 bytes, with the version and
+        /// variant bits of a UUID version 5, in the byte order of RFC 4122.
         /// </summary>
         public static Guid ExpectedFlowId(Guid sourceWorkflowId, string role) =>
             FlowBundle.FlowId(sourceWorkflowId, string.Equals(role, ChildFlowRole, StringComparison.Ordinal));
